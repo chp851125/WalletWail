@@ -18,6 +18,7 @@
 - 每個步驟開新分支：feat/stepN-英文短名（修錯 fix/、雜務 chore/）。
 - Claude Code 只做：開分支、commit、push 該分支。不合併、不開 PR、不 push main。
 - commit 訊息用英文祈使句，如 "feat: add csv loader"。
+- 每步完成後，回報最後要附上「PR 標題」與「PR 說明」，各放在一個 code block（繁體中文），供使用者到 GitHub 手動貼上；Claude Code 不開 PR。標題格式：`Step N：簡短描述`。說明格式：`## 摘要`（1–3 句）、`## 變更`（條列）、`## 驗證`（跑過的指令與結果）、`## 注意事項`（偏離指示之處與待辦）。
 
 ## 省 token 守則
 - 一個 prompt 只做一個任務。先讀本檔進度，只讀必要的檔案，不要掃整個專案。
@@ -55,7 +56,7 @@
 
 ## 進度清單（模型預設 Sonnet；真的卡關才用 Opus；每步開始前 /clear）
 - [x] Step 1：專案骨架、TSV 與 meta 載入、資料檢查腳本
-- [ ] Step 2：價格引擎（種子、節日日曆、折扣上限、每日閃購、史低）
+- [x] Step 2：價格引擎（種子、節日日曆、折扣上限、每日閃購、史低）
 - [ ] Step 3：遊戲狀態邏輯（錢包、模式、購買、退款、願望單、結算）
 - [ ] Step 4：版面與商城頁（首頁、列表、搜尋、標籤篩選、成人向開關、詳情頁）
 - [ ] Step 5：SVG 封面生成（分兩批）
@@ -64,6 +65,20 @@
 - [ ] Step 8：統計頁、帳號價值、成就
 - [ ] Step 9：開局畫面、規則說明、骨折列表、新品專區、結算頁、RESET
 - [ ] Step 10：收尾檢查
+
+## 價格引擎說明
+- 位置 src/engine/；日期一律是自 1970-01-01 起的天數整數（UTC）。驗證：`npm run check:engine`。
+- rng.ts：`hashString`、`mulberry32`、`rand(...keys)`、`makeSeedCode`（唯一可用 Math.random）、`parseSeedCode`。
+- calendar.ts：`toDay`、`fromDay`、`addDays`、`weekIndex`、`eventInstances(from, to, meta)`（回傳有重疊者，endDay 含當天）、`eventsOnDay`。
+- run.ts：`createRunConfig(seed, days|null, meta)` → `{ seed, days, startDay }`。
+- pricing.ts：`createPricer(games, meta, seed, startDay)` → `capOf`、`discountOn`、`drawDiscount`、`flashDealsOn`、`priceOn`、`series`、`lowestUntil`、`isHistoricalLow`、`discountLevel`、`onSale`。
+- 起始日：從 2026 全年候選日抽；有局長時只留局內含節日者，≥ `guaranteeLargeEventIfDaysAtLeast` 天還須含 large 節日；無候選則用全部。
+- 週特賣長 3–7 天、位置在該週內隨機；節日整檔折扣固定。
+- 折扣皆為 5 的倍數；同日多來源取最大折扣（同值優先序：節日、閃購、週特賣、保證）。
+- A/B 級 cap 至少 60；預歷史另有一檔 7 天保證特賣（可用區間為空則略過），event_only 的 A/B 也適用。
+- 前作加成：僅 entryType = sequel；續作發售日起 `sequelBoost.days` 天內，前作週特賣機率乘倍率（上限 1）。
+- 發售後 `noDiscountDays` 天內（含發售日起算）不打折；`lowestUntil` 未發售回傳 null，同價取最早日。
+- 程式內常數（不在 meta）：5 的級距、週特賣 3–7 天、保證特賣 7 天、骨折門檻 50/80、閃購權重 4/2/1。
 
 ## 已知資料問題
 （由 npm run validate 的結果記錄於此）
