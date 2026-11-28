@@ -1,0 +1,379 @@
+{
+ "version": 1,
+ "tags": {
+  "action": "動作",
+  "rpg": "角色扮演",
+  "strategy": "策略",
+  "simulation": "模擬",
+  "adventure": "冒險",
+  "puzzle": "解謎",
+  "horror": "恐怖",
+  "racing": "競速",
+  "sports": "運動",
+  "shooter": "射擊",
+  "survival": "生存",
+  "card": "卡牌",
+  "roguelike": "肉鴿",
+  "open_world": "開放世界",
+  "pixel": "像素",
+  "casual": "休閒",
+  "multiplayer": "多人",
+  "coop": "合作",
+  "singleplayer": "單人",
+  "story_rich": "劇情豐富",
+  "building": "建造",
+  "management": "經營",
+  "rhythm": "節奏",
+  "fighting": "格鬥",
+  "scifi": "科幻",
+  "fantasy": "奇幻",
+  "party": "派對",
+  "sandbox": "沙盒",
+  "visual_novel": "視覺小說",
+  "meme": "搞怪",
+  "adult": "成人向",
+  "romance": "戀愛"
+ },
+ "tiers": {
+  "A": "3A 大作",
+  "B": "準 3A",
+  "C": "中型",
+  "D": "小型獨立",
+  "E": "超小型"
+ },
+ "motifs": {
+  "castle": "城堡",
+  "spaceship": "太空船",
+  "forest": "森林",
+  "city": "城市",
+  "ocean": "海洋",
+  "robot": "機器人",
+  "dragon": "龍",
+  "car": "汽車",
+  "farm": "農場",
+  "skull": "骷髏",
+  "cards": "紙牌",
+  "sword": "劍",
+  "planet": "星球",
+  "mountain": "山",
+  "cat": "貓",
+  "food": "美食",
+  "party": "派對",
+  "ghost": "幽靈",
+  "heart": "愛心"
+ },
+ "saleBehaviors": {
+  "rare": {
+   "zh": "少打折",
+   "weeklySaleChance": 0.05,
+   "eventParticipation": 0.6
+  },
+  "normal": {
+   "zh": "一般",
+   "weeklySaleChance": 0.15,
+   "eventParticipation": 0.8
+  },
+  "frequent": {
+   "zh": "常打折",
+   "weeklySaleChance": 0.3,
+   "eventParticipation": 0.9
+  },
+  "event_only": {
+   "zh": "只在大節日打折",
+   "weeklySaleChance": 0,
+   "eventParticipation": 0.7
+  }
+ },
+ "discountCap": {
+  "buckets": [
+   [
+    20,
+    40
+   ],
+   [
+    50,
+    65
+   ],
+   [
+    70,
+    79
+   ],
+   [
+    80,
+    90
+   ]
+  ],
+  "weightsByTier": {
+   "A": [
+    56,
+    28,
+    10,
+    6
+   ],
+   "B": [
+    52,
+    27,
+    11,
+    10
+   ],
+   "C": [
+    46,
+    25,
+    12,
+    17
+   ],
+   "D": [
+    41,
+    23,
+    13,
+    23
+   ],
+   "E": [
+    37,
+    22,
+    13,
+    28
+   ]
+  },
+  "note": "每款遊戲每局由種子抽一個折扣上限；神骨折（>=80）全體約占 20%"
+ },
+ "saleDepth": {
+  "minDiscount": 10,
+  "skewExponent": 2.2,
+  "nearCapRange": [
+   0.85,
+   1.0
+  ],
+  "weekdayNearCapChance": 0.08
+ },
+ "prehistoryGuarantee": {
+  "tiers": [
+   "A",
+   "B"
+  ],
+  "minDiscount": 60,
+  "note": "預歷史 365 天內，這些 tier 至少出現一次 >=60% 折扣"
+ },
+ "flashDeal": {
+  "perDay": [
+   1,
+   2
+  ],
+  "preferHighCap": true,
+  "nearCapRange": [
+   0.8,
+   1.0
+  ],
+  "durationDays": 1,
+  "excludeBehaviors": [
+   "event_only"
+  ]
+ },
+ "sequelBoost": {
+  "days": 30,
+  "prevGameWeeklySaleChanceMultiplier": 2.5
+ },
+ "newRelease": {
+  "noDiscountDays": 90,
+  "showcaseDays": 30
+ },
+ "preHistoryDays": 365,
+ "events": [
+  {
+   "id": "lunar_new_year",
+   "zh": "新春特賣",
+   "start": "02-01",
+   "end": "02-06",
+   "scale": "medium",
+   "participation": 0.75,
+   "nearCapChance": 0.2,
+   "themeTags": []
+  },
+  {
+   "id": "valentine",
+   "zh": "情人節",
+   "start": "02-12",
+   "end": "02-14",
+   "scale": "small",
+   "participation": 0.6,
+   "nearCapChance": 0.2,
+   "themeTags": [
+    "visual_novel",
+    "adult",
+    "romance",
+    "party",
+    "coop"
+   ]
+  },
+  {
+   "id": "spring",
+   "zh": "春季特賣",
+   "start": "03-14",
+   "end": "03-20",
+   "scale": "large",
+   "participation": 1.0,
+   "nearCapChance": 0.35,
+   "themeTags": []
+  },
+  {
+   "id": "summer",
+   "zh": "夏季特賣",
+   "start": "06-25",
+   "end": "07-08",
+   "scale": "large",
+   "participation": 1.0,
+   "nearCapChance": 0.55,
+   "themeTags": []
+  },
+  {
+   "id": "back_to_school",
+   "zh": "開學季",
+   "start": "08-28",
+   "end": "08-31",
+   "scale": "small",
+   "participation": 0.6,
+   "nearCapChance": 0.2,
+   "themeTags": [
+    "strategy",
+    "simulation",
+    "puzzle"
+   ]
+  },
+  {
+   "id": "anniversary",
+   "zh": "週年慶",
+   "start": "09-10",
+   "end": "09-14",
+   "scale": "medium",
+   "participation": 0.75,
+   "nearCapChance": 0.25,
+   "themeTags": []
+  },
+  {
+   "id": "halloween",
+   "zh": "萬聖節",
+   "start": "10-28",
+   "end": "10-31",
+   "scale": "small",
+   "participation": 0.6,
+   "nearCapChance": 0.2,
+   "themeTags": [
+    "horror",
+    "survival",
+    "meme"
+   ]
+  },
+  {
+   "id": "double_11",
+   "zh": "雙11",
+   "start": "11-09",
+   "end": "11-13",
+   "scale": "medium",
+   "participation": 0.75,
+   "nearCapChance": 0.25,
+   "themeTags": []
+  },
+  {
+   "id": "autumn",
+   "zh": "秋季特賣",
+   "start": "11-22",
+   "end": "11-29",
+   "scale": "large",
+   "participation": 1.0,
+   "nearCapChance": 0.35,
+   "themeTags": []
+  },
+  {
+   "id": "winter",
+   "zh": "冬季特賣",
+   "start": "12-18",
+   "end": "01-03",
+   "scale": "large",
+   "participation": 1.0,
+   "nearCapChance": 0.55,
+   "themeTags": []
+  }
+ ],
+ "ratingLevels": [
+  {
+   "id": "overwhelmingly_positive",
+   "zh": "壓倒性好評",
+   "minPercent": 95,
+   "minReviews": 500
+  },
+  {
+   "id": "very_positive",
+   "zh": "極度好評",
+   "minPercent": 85,
+   "minReviews": 50
+  },
+  {
+   "id": "positive",
+   "zh": "特別好評",
+   "minPercent": 80,
+   "minReviews": 10
+  },
+  {
+   "id": "mostly_positive",
+   "zh": "大多好評",
+   "minPercent": 70,
+   "minReviews": 10
+  },
+  {
+   "id": "mixed",
+   "zh": "褒貶不一",
+   "minPercent": 40,
+   "minReviews": 10
+  },
+  {
+   "id": "mostly_negative",
+   "zh": "多半負評",
+   "minPercent": 20,
+   "minReviews": 10
+  },
+  {
+   "id": "overwhelmingly_negative",
+   "zh": "壓倒性負評",
+   "minPercent": 0,
+   "minReviews": 10
+  }
+ ],
+ "ratingUnratedBelowReviews": 10,
+ "refund": {
+  "windowDays": 3,
+  "oncePerGame": true
+ },
+ "modes": {
+  "default": {
+   "startMoney": 10000
+  },
+  "custom": {
+   "minMoney": 500,
+   "maxMoney": 1000000
+  },
+  "limited": {
+   "defaultCount": 10,
+   "minCount": 1,
+   "maxCount": 50,
+   "startMoney": 10000
+  }
+ },
+ "runLength": {
+  "minDays": 10,
+  "presets": [
+   30,
+   90,
+   180,
+   365
+  ],
+  "unlimited": true,
+  "extendOptions": [
+   10,
+   30,
+   90
+  ],
+  "guaranteeEventInRun": true,
+  "guaranteeLargeEventIfDaysAtLeast": 60
+ },
+ "dailyRecommendCount": 5
+}
