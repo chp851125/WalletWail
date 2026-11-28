@@ -1,0 +1,75 @@
+# WalletWail（錢包哭哭庫）
+
+## 專案簡介
+純前端靜態網站（GitHub Pages）。仿 Steam 的購物模擬遊戲：玩家在遊戲內日曆中逛商城、等特賣、買遊戲，用 SteamDB 風格的價格歷史判斷買不買，局終結算統計與成就。所有遊戲資料皆為虛構。
+
+## 技術與限制
+- Vite + React + TypeScript（strict）+ 純 CSS（深色青灰商城風，色彩用 CSS 變數）。
+- 執行期套件只有 react、react-dom。不加路由套件、圖表套件、CSV 套件、狀態庫、UI 套件。
+- 路由用 hash（#/store）。Vite base = '/WalletWail/'。
+- 狀態用 useReducer + Context。
+- 禁止 localStorage、sessionStorage、cookie、IndexedDB（除非使用者明確要求）。重整頁面 = 回到開局畫面。
+- 價格圖與遊戲封面一律自繪 SVG。
+- 遊戲邏輯的隨機性一律用種子 PRNG（mulberry32），不可用 Math.random。
+- 沒有後端、沒有資料庫。
+
+## Git 流程
+- main = 線上版本，不可直接 commit。
+- 每個步驟開新分支：feat/stepN-英文短名（修錯 fix/、雜務 chore/）。
+- Claude Code 只做：開分支、commit、push 該分支。不合併、不開 PR、不 push main。
+- commit 訊息用英文祈使句，如 "feat: add csv loader"。
+
+## 省 token 守則
+- 一個 prompt 只做一個任務。先讀本檔進度，只讀必要的檔案，不要掃整個專案。
+- 局部修改，不重寫整個檔案；檔案超過 300 行就拆檔。
+- 不產生說明文件、不寫教學式註解；註解只在邏輯不直覺處，一行內。
+- 不自行加功能或「順便優化」；超出範圍的想法列在回報的「待辦」。
+- 完成後不貼整份程式碼，只回報：改了哪些檔、如何驗證、待辦。
+- 每步完成：更新本檔進度清單打勾 → commit → push 分支。
+- 使用者每階段結束會 /clear，下一階段只靠本檔接續。
+
+## 資料規則
+- 資料來源：public/data/games.tsv（Excel「Unicode 文字」匯出的 Tab 分隔檔，UTF-16 LE 或 UTF-8 皆可，20 欄）與 public/data/meta.json。執行時 fetch 讀取，不 import 進 bundle；改資料不需重新 build。
+- 欄位順序（Tab 分隔；載入時自動偵測 Tab 或逗號）：id,name,tagline,description,tags,tier,basePrice,playHours,developer,releaseDate,ratingPercent,reviewCount,saleBehavior,motif,color1,color2,color3,style,entryType,prevId
+- tags 以 | 分隔；不在 meta.tags 的 tag 載入時丟棄。releaseDate 接受 YYYY-MM-DD 或 YYYY/M/D，內部一律轉 ISO。
+- tier A–E（A 最高）；saleBehavior：rare / normal / frequent / event_only；style：normal / janky（janky = 故意醜的封面）；entryType：original / sequel / spinoff，prevId 指向前作，系列由 prevId 往回追溯。
+- 評價等級由 ratingPercent + reviewCount 依 meta.ratingLevels 推算，資料沒有 rating 欄位。
+- 成人向（tags 含 adult）預設隱藏，設定中有開關，重整後回預設（關）。
+- 所有可調數值放 meta.json，不寫死在程式裡。
+- 預設用 mock 資料（即 games.tsv），不連資料庫。
+
+## 遊戲規則
+- **開局**：模式有無限金錢、自訂金額（500–1,000,000）、系統預設（NT$10,000，不補充）、限購 N 款（預設 10，1–50）。局長自訂天數（最少 10），快捷 30 / 90 / 180 / 365 或無上限。可輸入局種子（格式 WAIL-XXXX）重現同一局，否則隨機產生。起始日期由種子決定，保證局內至少遇到一次節日（局長 ≥60 天保證含一次大型節日）。
+- **時間**：遊戲內日曆，按「下一天」推進。開局前有 365 天預歷史（同一份節日日曆），供價格圖與史低使用。
+- **價格**：每款遊戲每局由種子抽一個折扣上限（meta.discountCap，神骨折 ≥80% 全體約 20%）。特賣折扣從 minDiscount 到上限之間偏淺抽樣（skewExponent）。平日特賣依 saleBehavior.weeklySaleChance；大節日（meta.events）依 eventParticipation 乘上活動 participation 決定是否參與；小型節日只有符合 themeTags 的遊戲參與。每日閃購 1–2 款（偏向高上限）。A、B 級預歷史內保證至少一次 ≥60%。新作發售 90 天內不打折。續作發售後 30 天，前作特賣機率提高。折扣 ≥80% 要有顯眼的神骨折徽章。
+- **史低**：只算到「今天」為止（含預歷史）。
+- **購買與退款**：購物車結帳。已擁有的遊戲可看詳情但不能再買，並顯示購買價與日期。購買後 3 天（遊戲內）可無條件全額退款，同款只能退一次；退款不計入統計、史低命中與帳號價值，但保留退款紀錄。規則要寫在規則說明頁。
+- **願望單**：不通知；可依折扣、現價、離史低距離、加入日排序，並標示是否正處於史低。
+- **遊戲庫**：每款顯示購買價 / 現價 / 史低 / 對比現價 / 對比史低 / 持有天數；現價較低標「晚買更划算」，較高標「早買賺到」。可排序、標籤篩選。
+- **統計頁**：總花費、省下金額、史低命中率、未玩比例；帳號價值 = 最高價（庫內遊戲原價總和）、最低價（庫內遊戲史低總和）、實付、省下比例、離史低差距。
+- **結算**：天數到時跳出視窗（結算 / 再玩 +10 / +30 / +90 天）；任何時候可從選單手動結算；無上限模式不跳視窗。結算頁列出買過的遊戲與成就，不給稱號。
+- **RESET**：重置所有玩家狀態，回到模式選擇畫面，需二次確認。
+- **商城頁面**：首頁（特賣輪播、每日推薦 5 款用 tagline 呈現、新品上架（發售 30 天內）、熱門）、骨折列表（折扣 ≥50%，常駐，節日置頂，≥80% 排最前）、搜尋、標籤篩選、排序（價格 / 折扣 / 評價）、詳情頁（大張 SVG 封面 + 資訊 + 價格歷史 + 同系列）。
+- **封面 SVG**：依 motif 選構圖函式（19 種），種子 = 遊戲 id；tier 越高圖層越多；style 為 janky 時故意歪斜、撞色、字體亂擺。
+- **成就**（每條路線銅 / 銀 / 金，只在該局累計）：收藏家、口碑派、CP 值獵人（原價 ÷ playHours）、史低獵人、骨折收藏家、3A 信徒、小品伯樂、盤子（原價買入、買完隔天特賣、一次買貴；自嘲口吻）、後悔藥（退款次數、第 3 天才退款、退款後以更低價買回）、願望單耐心、節日採購、派對咖（party / meme）、雷作愛好者、預算大師；另有紳士俱樂部（adult 遊戲收集）與系列收藏家（買齊一個系列）。
+
+## 進度清單（模型預設 Sonnet；真的卡關才用 Opus；每步開始前 /clear）
+- [x] Step 1：專案骨架、TSV 與 meta 載入、資料檢查腳本
+- [ ] Step 2：價格引擎（種子、節日日曆、折扣上限、每日閃購、史低）
+- [ ] Step 3：遊戲狀態邏輯（錢包、模式、購買、退款、願望單、結算）
+- [ ] Step 4：版面與商城頁（首頁、列表、搜尋、標籤篩選、成人向開關、詳情頁）
+- [ ] Step 5：SVG 封面生成（分兩批）
+- [ ] Step 6：購物車、結帳、遊戲庫
+- [ ] Step 7：價格歷史圖與購買比較表
+- [ ] Step 8：統計頁、帳號價值、成就
+- [ ] Step 9：開局畫面、規則說明、骨折列表、新品專區、結算頁、RESET
+- [ ] Step 10：收尾檢查
+
+## 已知資料問題
+（由 npm run validate 的結果記錄於此）
+- Step 1 結果：300 筆，0 ERROR，22 WARN（未知 tag 彙總、部分 description 過短、部分 tagline 無中文、3 筆欄位前後空白、300 筆日期非 ISO）。
+- 未知 tag（載入時丟棄）主要是與 motif 同名者：ocean、robot、food、cat、spaceship 等。
+
+## 未來擴充（目前不做）
+- 組合包 Bundle：會讓購買價、單款退款、史低判定變複雜。
+- 跨局最佳紀錄：需要 localStorage，須使用者同意。
