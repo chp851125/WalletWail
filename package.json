@@ -9,7 +9,8 @@
     "preview": "vite preview",
     "validate": "tsx scripts/validate-data.ts",
     "check:engine": "tsx scripts/check-engine.ts",
-    "check:game": "tsx scripts/check-game.ts"
+    "check:game": "tsx scripts/check-game.ts",
+    "check:store": "tsx scripts/check-store.ts"
   },
   "dependencies": {
     "react": "^19.3.1",
