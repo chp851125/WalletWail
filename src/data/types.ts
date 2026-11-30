@@ -77,6 +77,7 @@ export interface Meta {
     excludeBehaviors: SaleBehavior[]
   }
   pricing: {
+    nearLowRatio: number
     discountStep: number
     weeklySaleDays: Range
     guaranteeSaleDays: number

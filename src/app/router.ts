@@ -39,6 +39,17 @@ export function useRoute(): Route {
   return useMemo(() => parseHash(hash), [hash])
 }
 
+// history.state.depth 記錄站內深度，避免「返回」離開本站
+let depth: number = window.history.state?.depth ?? 0
+window.history.replaceState({ depth }, '')
+window.addEventListener('hashchange', () => {
+  const saved: unknown = window.history.state?.depth
+  if (typeof saved === 'number') depth = saved
+  else window.history.replaceState({ depth: ++depth }, '')
+})
+
+export const canGoBack = () => depth > 0
+
 // path 可寫 '/store' 或 '#/store'
 export function navigate(path: string) {
   window.location.hash = path.replace(/^#/, '')

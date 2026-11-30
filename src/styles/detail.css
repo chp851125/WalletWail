@@ -1,0 +1,118 @@
+.back-link {
+  display: inline-block;
+  margin-bottom: 12px;
+  text-decoration: none;
+}
+
+.detail-top {
+  display: grid;
+  grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+  align-items: start;
+  gap: 20px;
+}
+
+.detail-side {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+}
+
+.detail-side h1,
+.detail-side p {
+  margin: 0;
+}
+
+.tier-badge,
+.current-badge,
+.status-badge {
+  padding: 0 6px;
+  border: 1px solid var(--text-muted);
+  border-radius: 3px;
+  color: var(--text-muted);
+  font-size: 0.8rem;
+}
+
+.current-badge {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.status-low {
+  border-color: var(--low-gold);
+  background: var(--low-gold);
+  color: var(--panel-deep);
+  font-weight: 700;
+}
+
+.status-near {
+  border-color: var(--low-gold);
+  color: var(--low-gold);
+  opacity: 0.75;
+}
+
+button.tag {
+  padding: 0 8px;
+  border-color: var(--text-muted);
+  font-size: 0.85rem;
+}
+
+.price-panel {
+  display: flex;
+  flex-direction: column;
+  align-self: stretch;
+  gap: 6px;
+  padding: 12px;
+  border-radius: 6px;
+  background: var(--panel);
+}
+
+.owned-title {
+  color: var(--accent);
+}
+
+.tabs {
+  display: flex;
+  gap: 4px;
+  margin-top: 24px;
+  border-bottom: 1px solid var(--panel);
+}
+
+.tabs button {
+  border-color: transparent;
+  border-radius: 4px 4px 0 0;
+}
+
+.tabs button[aria-selected='true'] {
+  background: var(--panel);
+  color: var(--accent);
+}
+
+.tab-panel {
+  padding-top: 16px;
+}
+
+.description {
+  margin: 0;
+  white-space: pre-wrap;
+}
+
+.series-current {
+  border-color: var(--accent);
+}
+
+.game-card.series-unreleased {
+  border-color: transparent;
+  filter: grayscale(1);
+  opacity: 0.5;
+}
+
+.series-current:hover {
+  border-color: var(--accent);
+}
+
+@media (max-width: 899px) {
+  .detail-top {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

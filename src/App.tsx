@@ -9,6 +9,7 @@ import { loadGames, loadMeta } from './data/loadData.ts'
 import type { Game, Meta } from './data/types.ts'
 import { BrowsePage } from './pages/BrowsePage.tsx'
 import { EndedScreen } from './pages/EndedScreen.tsx'
+import { GameDetailPage } from './pages/GameDetailPage.tsx'
 import { Placeholder } from './pages/Placeholder.tsx'
 import { SettingsPage } from './pages/SettingsPage.tsx'
 import { SetupScreen } from './pages/SetupScreen.tsx'
@@ -19,10 +20,9 @@ type LoadState =
   | { status: 'error'; message: string }
   | { status: 'ready'; games: Game[]; meta: Meta }
 
-type PlaceholderName = Exclude<RouteName, 'settings' | 'store' | 'browse'>
+type PlaceholderName = Exclude<RouteName, 'settings' | 'store' | 'browse' | 'game'>
 
 const PLACEHOLDERS: Record<PlaceholderName, [title: string, step: number]> = {
-  game: ['遊戲詳情', 6],
   bone: ['骨折列表', 11],
   library: ['遊戲庫', 8],
   wishlist: ['願望單', 8],
@@ -33,17 +33,14 @@ const PLACEHOLDERS: Record<PlaceholderName, [title: string, step: number]> = {
 }
 
 function Page({ route }: { route: Route }) {
-  const { gamesById } = useGame()
   if (route.name === 'settings') return <SettingsPage />
   if (route.name === 'store') return <StorePage />
   if (route.name === 'browse') return <BrowsePage />
+  if (route.name === 'game') {
+    return <GameDetailPage key={route.params.id} id={route.params.id} />
+  }
   const [title, step] = PLACEHOLDERS[route.name]
-  const { id } = route.params
-  return (
-    <Placeholder title={title} step={step}>
-      {id && <p>{id}：{gamesById.get(id)?.name ?? '找不到這款遊戲'}</p>}
-    </Placeholder>
-  )
+  return <Placeholder title={title} step={step} />
 }
 
 function Shell() {

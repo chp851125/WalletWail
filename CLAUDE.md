@@ -70,7 +70,7 @@
 - [x] Step 3：遊戲狀態邏輯（錢包、模式、購買、退款、願望單、結算）
 - [x] Step 4：應用骨架（狀態串接、hash 路由、頂欄、開局畫面、設定頁、到期橫幅、規則頁佔位）
 - [x] Step 5：共用元件與商城邏輯、商城首頁、全部遊戲頁（搜尋、左側篩選欄、排序）、成人向過濾
-- [ ] Step 6：遊戲詳情頁（含同系列、已擁有顯示、購物車與願望單按鈕）
+- [x] Step 6：遊戲詳情頁（含同系列、已擁有顯示、購物車與願望單按鈕）
 - [ ] Step 7：SVG 封面（分兩批）
 - [ ] Step 8：購物車頁、結帳、遊戲庫、願望單頁、退款
 - [ ] Step 9：價格歷史圖與購買比較表
@@ -129,6 +129,15 @@
 - src/app/UiContext.tsx：記憶體內的瀏覽篩選條件（回開局畫面時清掉）；useStoreCtx.ts：開局後取得 ctx。
 - 元件：Cover（佔位，Step 7 只換內部、props 不改）、RatingBadge、PriceTag、GameCard、GameGrid、Carousel（6 秒，滑鼠移入或焦點在內暫停）、Section。
 - 頁面：StorePage、BrowsePage（每頁 24 款）＋ FilterPanel；成人向關閉時隱藏成人向標籤。樣式在 src/styles/store.css 與 browse.css。
+
+## 詳情頁說明
+- src/store/detail.ts：`lowStatus`（限已發售）、`ownershipInfo`（未擁有回傳 null）、`relationLabel`。
+- lowStatus：low = isHistoricalLow；near = 特賣中且現價 ≤ 史低 × meta.pricing.nearLowRatio；其餘 none。
+- none 的徽章：史低折扣為 0（從未特賣）顯示「尚無特賣紀錄」，否則「非史低」。
+- 退款資訊：daysLeft = windowDays − 持有天數；同時符合時「同款只能退款一次」優先於「已超過退款期限」。
+- 詳情頁依序判斷：找不到 id → 成人向隱藏 → 尚未發售 → 完整內容。成人向關閉時同系列與前作連結也不顯示成人向作品。
+- src/pages/：GameDetailPage、GameInfo、PurchaseArea；src/components/：PricePanel、OwnershipPanel、SeriesTab；樣式 src/styles/detail.css。
+- router.ts 的 `canGoBack()` 以 history.state.depth 判斷站內是否有上一頁，沒有則回 #/store。
 
 ## 已知資料問題
 （由 npm run validate 的結果記錄於此）

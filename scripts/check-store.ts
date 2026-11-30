@@ -4,10 +4,11 @@ import { toGame } from '../src/data/normalize.ts'
 import { ratingRank } from '../src/data/rating.ts'
 import { decodeBytes, parseTable } from '../src/data/table.ts'
 import type { Game, Meta } from '../src/data/types.ts'
-import { toDay } from '../src/engine/calendar.ts'
+import { fromDay, toDay } from '../src/engine/calendar.ts'
 import {
   createInitialState, gameReducer, getEnv, ownedIds, type Action, type State,
 } from '../src/game/index.ts'
+import { lowStatus, ownershipInfo, relationLabel, type LowStatus } from '../src/store/detail.ts'
 import {
   defaultFilters, queryGames, type BrowseFilters, type SortKey, type StoreItem,
 } from '../src/store/filters.ts'
@@ -188,6 +189,69 @@ assert(ids(members).includes(sequel.id) && ids(members).includes(sequel.prevId) 
   '含自己與前作，依發售日排序')
 assert(members.every((g) => seriesRoot(g.id, gamesById) === seriesRoot(sequel.id, gamesById)),
   '成員的根作品相同')
+
+console.log('\n=== 詳情頁：史低狀態 ===')
+// 往後推進日期直到找到指定案例（最多 365 天）
+function findCase(want: LowStatus, extra: (r: ReturnType<typeof lowStatus>) => boolean) {
+  let state = opened
+  for (let n = 0; n <= 365; n++) {
+    const target = ctxOf(state)
+    for (const g of visibleGames(target)) {
+      const result = lowStatus(target, g.id)
+      if (result.status === want && extra(result)) {
+        console.log(`  ${want}：${g.id}，${fromDay(state.today)}（第 ${n + 1} 天）`)
+        return { ...result, ctx: target, id: g.id }
+      }
+    }
+    state = run(state, { type: 'NEXT_DAY' })
+  }
+  return null
+}
+const lowCase = findCase('low', () => true)
+assert(!!lowCase && lowCase.ctx.env.pricer.isHistoricalLow(lowCase.id, lowCase.ctx.state.today) &&
+  lowCase.current.discount > 0 && lowCase.gap === 0, 'low：今天剛好史低，gap 為 0')
+const nearCase = findCase('near', (r) => r.gap > 0)
+assert(!!nearCase && nearCase.current.discount > 0 &&
+  nearCase.current.price <= nearCase.lowest.price * meta.pricing.nearLowRatio &&
+  !nearCase.ctx.env.pricer.isHistoricalLow(nearCase.id, nearCase.ctx.state.today),
+  'near：特賣中、非史低、在 nearLowRatio 內')
+const neverCase = findCase('none', (r) => r.lowest.discount === 0)
+assert(!!neverCase && neverCase.current.discount === 0 && neverCase.gap === 0,
+  'none：從未特賣')
+const farCase = findCase('none', (r) => r.current.discount > 0)
+assert(!!farCase && farCase.current.price > farCase.lowest.price * meta.pricing.nearLowRatio,
+  'none：特賣中但離史低太遠')
+assert([lowCase, nearCase, neverCase, farCase].every((c) => !!c &&
+  c.gap === c.current.price - c.ctx.env.pricer.lowestUntil(c.id, c.ctx.state.today)!.price),
+  'gap = 現價 - 史低價')
+
+console.log('\n=== 詳情頁：擁有與退款 ===')
+const target = first[0]
+const next = (s: State, n: number) =>
+  run(s, ...Array.from({ length: n }, (): Action => ({ type: 'NEXT_DAY' })))
+const infoOf = (s: State) => ownershipInfo(ctxOf(s), target)
+const { windowDays } = meta.refund
+assert(infoOf(opened) === null, '未擁有回傳 null')
+const day0 = infoOf(bought)
+assert(day0?.purchase.gameId === target && day0.refund.canRefund &&
+  day0.refund.daysLeft === windowDays && day0.comparison.heldDays === 0,
+  `購買當天 daysLeft = ${windowDays}`)
+const day3 = infoOf(next(bought, 3))
+assert(day3?.refund.canRefund === true && day3.refund.daysLeft === 0, '第 3 天可退，daysLeft 0')
+const day4 = infoOf(next(bought, 4))
+assert(day4?.refund.canRefund === false && day4.refund.reason === '已超過退款期限', '第 4 天已過期')
+const refunded = run(bought, { type: 'REFUND', gameId: target })
+assert(infoOf(refunded) === null, '退款後回傳 null')
+const again = infoOf(run(refunded, { type: 'ADD_TO_CART', gameId: target }, { type: 'CHECKOUT' }))
+assert(again?.refund.canRefund === false && again.refund.reason === '同款只能退款一次',
+  '退款後再買不能再退')
+
+console.log('\n=== 詳情頁：系列關係 ===')
+const labelOf = (entryType: Game['entryType']) =>
+  relationLabel(games.find((g) => g.entryType === entryType)!)
+assert(labelOf('original') === null, 'original 回傳 null')
+assert(labelOf('sequel') === '續作', 'sequel 回傳「續作」')
+assert(labelOf('spinoff') === '外傳', 'spinoff 回傳「外傳」')
 
 console.log('\n=== 效能 ===')
 // 換種子取得沒有快取的 pricer
