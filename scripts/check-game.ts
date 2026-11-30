@@ -185,6 +185,12 @@ const wiped = run(adult, { type: 'RESET' })
 assert(isDeepStrictEqual(wiped, { ...createInitialState(), settings: { showAdult: true } }),
   'RESET 清空玩家狀態但保留 showAdult')
 
+const failed = [createInitialState(), bought, settled].map((s) =>
+  ({ ...s, lastError: { code: 'EMPTY_CART' as const, message: 'x' } }))
+assert(failed.every((s) =>
+  isDeepStrictEqual(gameReducer(s, { type: 'CLEAR_ERROR' }, null), { ...s, lastError: null })),
+  'CLEAR_ERROR 任何 phase 只清除 lastError')
+
 console.log('\n=== 無限金錢 ===')
 const rich = start('unlimited')
 const richBought = buy(rich, a.id, b.id)

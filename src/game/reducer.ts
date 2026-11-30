@@ -64,7 +64,8 @@ export function gameReducer(state: State, action: Action, env: ReducerEnv | null
   if (action.type === 'SET_SHOW_ADULT') {
     return succeed(state, { settings: { ...state.settings, showAdult: action.value } })
   }
-  const reset = () => succeed(createInitialState(), { settings: state.settings })
+  if (action.type === 'CLEAR_ERROR') return succeed(state)
+  const reset =() => succeed(createInitialState(), { settings: state.settings })
 
   if (state.phase === 'setup') {
     if (action.type !== 'START_RUN') return fail(state, 'INVALID_PHASE')

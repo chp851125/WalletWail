@@ -115,3 +115,4 @@ export type Action =
   | { type: 'UNMARK_PLAYED'; gameId: string }
   | { type: 'SET_SHOW_ADULT'; value: boolean }
   | { type: 'RESET' }
+  | { type: 'CLEAR_ERROR' }

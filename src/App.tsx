@@ -1,73 +1,106 @@
 import { useEffect, useState } from 'react'
+import { GameProvider, useGame } from './app/GameContext.tsx'
+import { useRoute, type Route, type RouteName } from './app/router.ts'
+import { ErrorBar } from './components/ErrorBar.tsx'
+import { ExpiredBanner } from './components/ExpiredBanner.tsx'
+import { SetupTopBar, TopBar } from './components/TopBar.tsx'
 import { loadGames, loadMeta } from './data/loadData.ts'
-import { getRatingLevel } from './data/rating.ts'
 import type { Game, Meta } from './data/types.ts'
+import { EndedScreen } from './pages/EndedScreen.tsx'
+import { Placeholder } from './pages/Placeholder.tsx'
+import { SettingsPage } from './pages/SettingsPage.tsx'
+import { SetupScreen } from './pages/SetupScreen.tsx'
 
-type State =
+type LoadState =
   | { status: 'loading' }
   | { status: 'error'; message: string }
   | { status: 'ready'; games: Game[]; meta: Meta }
 
-function Summary({ games, meta }: { games: Game[]; meta: Meta }) {
-  const count = (match: (g: Game) => boolean) => games.filter(match).length
-  const has = (g: Game, tag: string) => g.tags.includes(tag)
+const PLACEHOLDERS: Record<Exclude<RouteName, 'settings'>, [title: string, step: number]> = {
+  store: ['商城', 5],
+  browse: ['全部遊戲', 5],
+  game: ['遊戲詳情', 5],
+  bone: ['骨折列表', 10],
+  library: ['遊戲庫', 7],
+  wishlist: ['願望單', 7],
+  cart: ['購物車', 7],
+  stats: ['統計', 9],
+  rules: ['遊戲規則', 10],
+  settle: ['結算', 10],
+}
 
+function Page({ route }: { route: Route }) {
+  const { gamesById } = useGame()
+  if (route.name === 'settings') return <SettingsPage />
+  const [title, step] = PLACEHOLDERS[route.name]
+  const { id } = route.params
+  return (
+    <Placeholder title={title} step={step}>
+      {id && <p>{id}：{gamesById.get(id)?.name ?? '找不到這款遊戲'}</p>}
+    </Placeholder>
+  )
+}
+
+function Shell() {
+  const { state } = useGame()
+  const route = useRoute()
+
+  if (state.phase === 'ended') return <EndedScreen />
+  if (state.phase === 'setup') {
+    return (
+      <>
+        <SetupTopBar />
+        {route.name === 'rules' ? (
+          <Placeholder title="遊戲規則" step={10}>
+            <a href="#/store">返回開局畫面</a>
+          </Placeholder>
+        ) : (
+          <SetupScreen />
+        )}
+      </>
+    )
+  }
   return (
     <>
-      <p>遊戲總數：{games.length}</p>
-      <h2>各 tier 數量</h2>
-      <ul>
-        {Object.entries(meta.tiers).map(([tier, zh]) => (
-          <li key={tier}>
-            {tier}（{zh}）：{count((g) => g.tier === tier)}
-          </li>
-        ))}
-      </ul>
-      <h2>內容類別</h2>
-      <ul>
-        <li>一般：{count((g) => !has(g, 'meme') && !has(g, 'adult'))}</li>
-        <li>meme：{count((g) => has(g, 'meme'))}</li>
-        <li>adult：{count((g) => has(g, 'adult'))}</li>
-        <li>續作：{count((g) => g.entryType === 'sequel')}</li>
-        <li>外傳：{count((g) => g.entryType === 'spinoff')}</li>
-      </ul>
-      <h2>前 5 款</h2>
-      <ul>
-        {games.slice(0, 5).map((g) => (
-          <li key={g.id}>
-            {g.name}：{getRatingLevel(g.ratingPercent, g.reviewCount, meta)}
-          </li>
-        ))}
-      </ul>
+      <TopBar />
+      <ErrorBar />
+      <ExpiredBanner />
+      <Page route={route} />
     </>
   )
 }
 
 export default function App() {
-  const [state, setState] = useState<State>({ status: 'loading' })
+  const [load, setLoad] = useState<LoadState>({ status: 'loading' })
 
   useEffect(() => {
     let active = true
-    const load = async () => {
+    const run = async () => {
       const meta = await loadMeta()
       const games = await loadGames(meta)
-      if (active) setState({ status: 'ready', games, meta })
+      if (active) setLoad({ status: 'ready', games, meta })
     }
-    load().catch((error: unknown) => {
+    run().catch((error: unknown) => {
       const message = error instanceof Error ? error.message : String(error)
-      if (active) setState({ status: 'error', message })
+      if (active) setLoad({ status: 'error', message })
     })
     return () => {
       active = false
     }
   }, [])
 
+  if (load.status === 'ready') {
+    return (
+      <GameProvider games={load.games} meta={load.meta}>
+        <Shell />
+      </GameProvider>
+    )
+  }
   return (
-    <main>
+    <main className="page">
       <h1>WalletWail（錢包哭哭庫）</h1>
-      {state.status === 'loading' && <p>載入中…</p>}
-      {state.status === 'error' && <p role="alert">載入失敗：{state.message}</p>}
-      {state.status === 'ready' && <Summary games={state.games} meta={state.meta} />}
+      {load.status === 'loading' && <p>載入中…</p>}
+      {load.status === 'error' && <p role="alert">載入失敗：{load.message}</p>}
     </main>
   )
 }

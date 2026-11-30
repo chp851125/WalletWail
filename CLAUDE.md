@@ -54,17 +54,28 @@
 - **封面 SVG**：依 motif 選構圖函式（19 種），種子 = 遊戲 id；tier 越高圖層越多；style 為 janky 時故意歪斜、撞色、字體亂擺。
 - **成就**（每條路線銅 / 銀 / 金，只在該局累計）：收藏家、口碑派、CP 值獵人（原價 ÷ playHours）、史低獵人、骨折收藏家、3A 信徒、小品伯樂、盤子（原價買入、買完隔天特賣、一次買貴；自嘲口吻）、後悔藥（退款次數、第 3 天才退款、退款後以更低價買回）、願望單耐心、節日採購、派對咖（party / meme）、雷作愛好者、預算大師；另有紳士俱樂部（adult 遊戲收集）與系列收藏家（買齊一個系列）。
 
+## 介面決定
+- 配色：深色青灰，CSS 變數定義在 src/styles/theme.css（背景 #1b2430、面板 #26364a、深面板 #121a24、文字 #dbe4ee、次要文字 #8fa3b8、強調青綠 #4fb3a5、強調上的文字 #0b1e1b、危險 #e5484d、史低金 #e0a431）。
+- 頂欄（全站）：左側 WalletWail 與副標「錢包哭哭庫」；中間導覽（商城、骨折、遊戲庫、願望單、統計、規則）；右側顯示第幾天與日期、錢包餘額（無限金錢顯示 ∞）、「下一天」按鈕、購物車（含數量）、設定。
+- 首頁區塊順序：特賣輪播（左大圖）加右側今日閃購兩款、每日推薦 5 款、骨折列表、新品上架、熱門、全部遊戲。
+- 全部遊戲頁（#/browse）：左側篩選欄（標籤、價格區間、評價、排序）加搜尋。
+- 遊戲卡片：只顯示封面、名稱、評價等級、折扣與價格、史低徽章，不顯示標籤。
+- 詳情頁：左側大封面，右側名稱、簡介、評價、標籤、價格區與按鈕；下方分頁「介紹 / 價格歷史 / 同系列」。
+- 快捷鍵：→ 或 Space 前進一天；焦點在輸入框、下拉選單、按鈕、連結時不觸發。
+- 路由（hash）：#/store、#/browse、#/game/:id、#/bone、#/library、#/wishlist、#/cart、#/stats、#/rules、#/settings、#/settle。
+
 ## 進度清單（模型預設 Sonnet；真的卡關才用 Opus；每步開始前 /clear）
 - [x] Step 1：專案骨架、TSV 與 meta 載入、資料檢查腳本
 - [x] Step 2：價格引擎（種子、節日日曆、折扣上限、每日閃購、史低）
 - [x] Step 3：遊戲狀態邏輯（錢包、模式、購買、退款、願望單、結算）
-- [ ] Step 4：版面與商城頁（首頁、列表、搜尋、標籤篩選、成人向開關、詳情頁）
-- [ ] Step 5：SVG 封面生成（分兩批）
-- [ ] Step 6：購物車、結帳、遊戲庫
-- [ ] Step 7：價格歷史圖與購買比較表
-- [ ] Step 8：統計頁、帳號價值、成就
-- [ ] Step 9：開局畫面、規則說明、骨折列表、新品專區、結算頁、RESET
-- [ ] Step 10：收尾檢查
+- [x] Step 4：應用骨架（狀態串接、hash 路由、頂欄、開局畫面、設定頁、到期橫幅、規則頁佔位）
+- [ ] Step 5：商城首頁、全部遊戲（搜尋、左側篩選欄、排序）、詳情頁、成人向過濾
+- [ ] Step 6：SVG 封面（分兩批）
+- [ ] Step 7：購物車、結帳、遊戲庫、願望單頁、退款
+- [ ] Step 8：價格歷史圖與購買比較表
+- [ ] Step 9：統計頁、帳號價值、成就
+- [ ] Step 10：骨折列表、新品專區、到期與結算視窗完整版、RESET 完整版、規則頁完整版
+- [ ] Step 11：收尾檢查
 
 ## 價格引擎說明
 - 位置 src/engine/；日期一律是自 1970-01-01 起的天數整數（UTC）。驗證：`npm run check:engine`。
@@ -75,7 +86,7 @@
 - 起始日：從 2026 全年候選日抽；有局長時只留局內含節日者，≥ `guaranteeLargeEventIfDaysAtLeast` 天還須含 large 節日；無候選則用全部。
 - 週特賣長 3–7 天、位置在該週內隨機；節日整檔折扣固定。
 - 折扣皆為 5 的倍數；同日多來源取最大折扣（同值優先序：節日、閃購、週特賣、保證）。
-- A/B 級 cap 至少 60；預歷史另有一檔 7 天保證特賣（可用區間為空則略過）。event_only 的 A/B 改為挑一個完整落在預歷史內、結束日 ≥ 發售日 + `noDiscountDays` 的節日，整檔強制參與（不看 themeTags；沒有則略過）。
+- A/B 級 cap 至少 60；預歷史另有一檔 7 天保證特賣（可用區間為空則略過）。event_only 的 A/B 改為挑一個完整落在預歷史內、結束日 ≥ 發售日 + `noDiscountDays` 的節日，整檔強制參與（節日有 themeTags 時遊戲須至少含其一；沒有候選則略過）。
 - 前作加成：僅 entryType = sequel；續作發售日起 `sequelBoost.days` 天內，前作週特賣機率乘倍率（上限 1）。
 - 發售後 `noDiscountDays` 天內（含發售日起算）不打折；`lowestUntil` 未發售回傳 null，同價取最早日。
 - 級距、週特賣與保證特賣天數、骨折門檻、閃購權重、起始日範圍等常數已搬進 meta.pricing。
@@ -84,7 +95,7 @@
 - 位置 src/game/（對外由 index.ts 匯出）；純函式。驗證：`npm run check:game`。
 - State：phase（setup / playing / ended）、run（seed, days, startDay, mode, limitCount?）、today、expired、settledDay?、wallet（null = 無限）、cart、wishlist、purchases（含已退款）、played、settings.showAdult、lastError。
 - `gameReducer(state, action, env)`：setup 時 env 傳 `{ meta }`，之後傳 `getEnv(state, games, meta)`（以 seed + startDay 快取）。
-- 動作：START_RUN、NEXT_DAY、EXTEND_RUN、SETTLE、ADD_TO_CART、REMOVE_FROM_CART、CLEAR_CART、CHECKOUT、REFUND、WISHLIST_ADD、WISHLIST_REMOVE、MARK_PLAYED、UNMARK_PLAYED、SET_SHOW_ADULT、RESET。
+- 動作：START_RUN、NEXT_DAY、EXTEND_RUN、SETTLE、ADD_TO_CART、REMOVE_FROM_CART、CLEAR_CART、CHECKOUT、REFUND、WISHLIST_ADD、WISHLIST_REMOVE、MARK_PLAYED、UNMARK_PLAYED、SET_SHOW_ADULT、RESET、CLEAR_ERROR（任何 phase，只清 lastError）。
 - 錯誤碼：INVALID_PHASE、NO_ENV、INVALID_SEED、INVALID_DAYS、INVALID_MONEY、INVALID_LIMIT、RUN_EXPIRED、NOT_EXPIRED、INVALID_EXTEND、INVALID_ITEM、ALREADY_OWNED、ALREADY_IN_CART、NOT_IN_CART、EMPTY_CART、OVER_LIMIT、INSUFFICIENT_FUNDS、NOT_OWNED、REFUND_USED、REFUND_EXPIRED、ALREADY_IN_WISHLIST、NOT_IN_WISHLIST。
 - 購物車不鎖價，結帳用當天價格，全有或全無。
 - 退款：購買當天為第 0 天，第 0 到第 3 天可退，同款只能一次；退款後可再買。
@@ -92,6 +103,17 @@
 - 最後一天仍可購買（按下一天才進 expired，today 不變）。
 - RESET 保留 settings；買下自動移出願望單。
 - stats 的 savedPct 為 0–100，lowHitRate / unplayedRatio 為 0–1；daysLeft 不含今天；lowestBefore 含購買當天價格。
+
+## 應用骨架說明
+- src/App.tsx：載入資料與錯誤畫面；`Shell` 依 phase 與路由決定畫面。
+- src/app/router.ts：`parseHash`、`useRoute()` → `{ name, params }`、`navigate(path)`；未知路徑回 store。
+- src/app/GameContext.tsx：`GameProvider`、`useGame()` → `{ state, dispatch, env, games, gamesById, meta }`（setup 時 env 為 null）。
+- src/components/：TopBar（含快捷鍵）、ErrorBar、ExpiredBanner、ResetButton。
+- src/components/AdultToggle：開局畫面與設定頁共用。
+- src/pages/：SetupScreen（含 ModePicker、LengthPicker）、SettingsPage、EndedScreen、Placeholder（`title`、`step`）。
+- 預設局長在 meta.runLength.defaultDays。
+- src/lib/format.ts：`formatMoney`、`formatMD`、`formatDate`、`formatDiscount`。
+- src/styles/：theme.css（色彩變數）、app.css（版面與元件）。
 
 ## 已知資料問題
 （由 npm run validate 的結果記錄於此）
