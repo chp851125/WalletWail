@@ -57,7 +57,7 @@
 ## 進度清單（模型預設 Sonnet；真的卡關才用 Opus；每步開始前 /clear）
 - [x] Step 1：專案骨架、TSV 與 meta 載入、資料檢查腳本
 - [x] Step 2：價格引擎（種子、節日日曆、折扣上限、每日閃購、史低）
-- [ ] Step 3：遊戲狀態邏輯（錢包、模式、購買、退款、願望單、結算）
+- [x] Step 3：遊戲狀態邏輯（錢包、模式、購買、退款、願望單、結算）
 - [ ] Step 4：版面與商城頁（首頁、列表、搜尋、標籤篩選、成人向開關、詳情頁）
 - [ ] Step 5：SVG 封面生成（分兩批）
 - [ ] Step 6：購物車、結帳、遊戲庫
@@ -75,10 +75,23 @@
 - 起始日：從 2026 全年候選日抽；有局長時只留局內含節日者，≥ `guaranteeLargeEventIfDaysAtLeast` 天還須含 large 節日；無候選則用全部。
 - 週特賣長 3–7 天、位置在該週內隨機；節日整檔折扣固定。
 - 折扣皆為 5 的倍數；同日多來源取最大折扣（同值優先序：節日、閃購、週特賣、保證）。
-- A/B 級 cap 至少 60；預歷史另有一檔 7 天保證特賣（可用區間為空則略過），event_only 的 A/B 也適用。
+- A/B 級 cap 至少 60；預歷史另有一檔 7 天保證特賣（可用區間為空則略過）。event_only 的 A/B 改為挑一個完整落在預歷史內、結束日 ≥ 發售日 + `noDiscountDays` 的節日，整檔強制參與（不看 themeTags；沒有則略過）。
 - 前作加成：僅 entryType = sequel；續作發售日起 `sequelBoost.days` 天內，前作週特賣機率乘倍率（上限 1）。
 - 發售後 `noDiscountDays` 天內（含發售日起算）不打折；`lowestUntil` 未發售回傳 null，同價取最早日。
-- 程式內常數（不在 meta）：5 的級距、週特賣 3–7 天、保證特賣 7 天、骨折門檻 50/80、閃購權重 4/2/1。
+- 級距、週特賣與保證特賣天數、骨折門檻、閃購權重、起始日範圍等常數已搬進 meta.pricing。
+
+## 遊戲狀態說明
+- 位置 src/game/（對外由 index.ts 匯出）；純函式。驗證：`npm run check:game`。
+- State：phase（setup / playing / ended）、run（seed, days, startDay, mode, limitCount?）、today、expired、settledDay?、wallet（null = 無限）、cart、wishlist、purchases（含已退款）、played、settings.showAdult、lastError。
+- `gameReducer(state, action, env)`：setup 時 env 傳 `{ meta }`，之後傳 `getEnv(state, games, meta)`（以 seed + startDay 快取）。
+- 動作：START_RUN、NEXT_DAY、EXTEND_RUN、SETTLE、ADD_TO_CART、REMOVE_FROM_CART、CLEAR_CART、CHECKOUT、REFUND、WISHLIST_ADD、WISHLIST_REMOVE、MARK_PLAYED、UNMARK_PLAYED、SET_SHOW_ADULT、RESET。
+- 錯誤碼：INVALID_PHASE、NO_ENV、INVALID_SEED、INVALID_DAYS、INVALID_MONEY、INVALID_LIMIT、RUN_EXPIRED、NOT_EXPIRED、INVALID_EXTEND、INVALID_ITEM、ALREADY_OWNED、ALREADY_IN_CART、NOT_IN_CART、EMPTY_CART、OVER_LIMIT、INSUFFICIENT_FUNDS、NOT_OWNED、REFUND_USED、REFUND_EXPIRED、ALREADY_IN_WISHLIST、NOT_IN_WISHLIST。
+- 購物車不鎖價，結帳用當天價格，全有或全無。
+- 退款：購買當天為第 0 天，第 0 到第 3 天可退，同款只能一次；退款後可再買。
+- 退款不計入統計，只計 refundCount / refundAmount。
+- 最後一天仍可購買（按下一天才進 expired，today 不變）。
+- RESET 保留 settings；買下自動移出願望單。
+- stats 的 savedPct 為 0–100，lowHitRate / unplayedRatio 為 0–1；daysLeft 不含今天；lowestBefore 含購買當天價格。
 
 ## 已知資料問題
 （由 npm run validate 的結果記錄於此）

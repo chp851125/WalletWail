@@ -7,7 +7,7 @@ import { createPricer, type Pricer } from '../src/engine/pricing.ts'
 import { rand } from '../src/engine/rng.ts'
 import { createRunConfig } from '../src/engine/run.ts'
 
-const SEEDS = ['WAIL-TST1', 'WAIL-TST2', 'WAIL-TST3']
+const SEEDS = ['WAIL-TSTA', 'WAIL-TSTB', 'WAIL-TSTC']
 const RUN_DAYS = 365
 const DEEP_DISCOUNT = 60
 const MEGA_DISCOUNT = 80
@@ -90,8 +90,6 @@ function checkEventOnly(pricer: Pricer, startDay: number) {
     for (const game of targets) {
       const info = pricer.priceOn(game.id, day)
       if (!info || flash.includes(game.id)) continue
-      // 預歷史保證特賣是唯一例外，且只能出現在起始日之前
-      if (info.source === 'guarantee' && day < startDay) continue
       checked++
       if (info.price !== game.basePrice) wrong.push(`${game.id} ${fromDay(day)} ${info.source}`)
     }

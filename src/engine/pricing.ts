@@ -1,18 +1,6 @@
 import type { Game, Meta, Range } from '../data/types.ts'
-import { eventsOnDay, toDay, weekIndex, type EventInstance } from './calendar.ts'
+import { eventInstances, eventsOnDay, toDay, weekIndex, type EventInstance } from './calendar.ts'
 import { rand } from './rng.ts'
-
-const STEP = 5
-const WEEKLY_DURATION: Range = [3, 7]
-const GUARANTEE_DURATION = 7
-const BONE_DISCOUNT = 50
-const MEGA_DISCOUNT = 80
-// [折扣上限門檻, 閃購抽樣權重]，由高到低
-const FLASH_WEIGHTS: [number, number][] = [
-  [80, 4],
-  [70, 2],
-  [0, 1],
-]
 
 export type DiscountSource = 'none' | 'weekly' | 'event' | 'flash' | 'guarantee'
 export type DiscountLevel = 'none' | 'sale' | 'bone' | 'mega'
@@ -36,23 +24,29 @@ export interface LowestPrice {
 const NO_DISCOUNT: Discount = { discount: 0, source: 'none' }
 
 const lerp = ([min, max]: Range, t: number) => min + (max - min) * t
-const roundStep = (value: number) => Math.round(value / STEP) * STEP
 const randInt = ([min, max]: Range, r: number) => min + Math.floor(r * (max - min + 1))
-
-// 在 [min, max] 內取 5 的倍數
-function pickStep([min, max]: Range, r: number): number {
-  return randInt([Math.ceil(min / STEP), Math.floor(max / STEP)], r) * STEP
-}
-
-export function discountLevel(discount: number): DiscountLevel {
-  if (discount >= MEGA_DISCOUNT) return 'mega'
-  if (discount >= BONE_DISCOUNT) return 'bone'
-  return discount > 0 ? 'sale' : 'none'
-}
 
 export function createPricer(games: Game[], meta: Meta, seed: string, startDay: number) {
   const { saleDepth, flashDeal, sequelBoost, newRelease, prehistoryGuarantee } = meta
+  const { discountStep: step, weeklySaleDays, guaranteeSaleDays, levels } = meta.pricing
+  // flashWeights 需由高到低比對
+  const flashWeights = [...meta.pricing.flashWeights].sort((a, b) => b.minCap - a.minCap)
   const historyStart = startDay - meta.preHistoryDays
+  // 完整落在預歷史內的節日
+  const pastEvents = eventInstances(historyStart, startDay - 1, meta).filter(
+    (e) => e.startDay >= historyStart && e.endDay < startDay,
+  )
+
+  const roundStep = (value: number) => Math.round(value / step) * step
+  // 在 [min, max] 內取級距的倍數
+  const pickStep = ([min, max]: Range, r: number) =>
+    randInt([Math.ceil(min / step), Math.floor(max / step)], r) * step
+
+  function discountLevel(discount: number): DiscountLevel {
+    if (discount >= levels.mega) return 'mega'
+    if (discount >= levels.bone) return 'bone'
+    return discount > 0 ? 'sale' : 'none'
+  }
 
   const entries = new Map(
     games.map((game) => [
@@ -72,6 +66,7 @@ export function createPricer(games: Game[], meta: Meta, seed: string, startDay: 
   const capCache = new Map<string, number>()
   const flashCache = new Map<number, string[]>()
   const eventCache = new Map<number, EventInstance[]>()
+  const guaranteeEventCache = new Map<string, EventInstance | null>()
 
   function entryOf(id: string) {
     const entry = entries.get(id)
@@ -113,7 +108,7 @@ export function createPricer(games: Game[], meta: Meta, seed: string, startDay: 
       if (flashDeal.excludeBehaviors.includes(game.saleBehavior)) continue
       const cap = capOf(game.id)
       const weight = flashDeal.preferHighCap
-        ? FLASH_WEIGHTS.find(([min]) => cap >= min)![1]
+        ? flashWeights.find(({ minCap }) => cap >= minCap)!.weight
         : 1
       pool.push({ id: game.id, weight })
     }
@@ -137,7 +132,7 @@ export function createPricer(games: Game[], meta: Meta, seed: string, startDay: 
       ?.some((release) => day >= release && day < release + sequelBoost.days)
     if (boosted) chance = Math.min(1, chance * sequelBoost.prevGameWeeklySaleChanceMultiplier)
     if (rand(seed, game.id, 'wk', week) >= chance) return null
-    const duration = randInt(WEEKLY_DURATION, rand(seed, game.id, 'wk', week, 'dur'))
+    const duration = randInt(weeklySaleDays, rand(seed, game.id, 'wk', week, 'dur'))
     const offset = randInt([0, 7 - duration], rand(seed, game.id, 'wk', week, 'off'))
     const from = week * 7 + offset
     if (day < from || day >= from + duration) return null
@@ -168,15 +163,33 @@ export function createPricer(games: Game[], meta: Meta, seed: string, startDay: 
     return { discount: Math.min(cap, roundStep(raw)), source: 'flash' }
   }
 
+  function guaranteeEventOf(id: string, release: number): EventInstance | null {
+    let picked = guaranteeEventCache.get(id)
+    if (picked !== undefined) return picked
+    const pool = pastEvents.filter((e) => e.endDay >= release + newRelease.noDiscountDays)
+    picked = pool[Math.floor(rand(seed, id, 'guaev') * pool.length)] ?? null
+    guaranteeEventCache.set(id, picked)
+    return picked
+  }
+
+  function guaranteeDiscount(id: string): Discount {
+    const range: Range = [prehistoryGuarantee.minDiscount, capOf(id)]
+    return { discount: pickStep(range, rand(seed, id, 'guav')), source: 'guarantee' }
+  }
+
   function guaranteeSale(game: Game, release: number, day: number): Discount | null {
     if (!prehistoryGuarantee.tiers.includes(game.tier)) return null
+    if (game.saleBehavior === 'event_only') {
+      const picked = guaranteeEventOf(game.id, release)
+      if (!picked || day < picked.startDay || day > picked.endDay) return null
+      return { ...guaranteeDiscount(game.id), eventId: picked.event.id }
+    }
     const first = Math.max(historyStart, release + newRelease.noDiscountDays)
-    const last = startDay - GUARANTEE_DURATION
+    const last = startDay - guaranteeSaleDays
     if (first > last) return null
     const from = randInt([first, last], rand(seed, game.id, 'gua'))
-    if (day < from || day >= from + GUARANTEE_DURATION) return null
-    const range: Range = [prehistoryGuarantee.minDiscount, capOf(game.id)]
-    return { discount: pickStep(range, rand(seed, game.id, 'guav')), source: 'guarantee' }
+    if (day < from || day >= from + guaranteeSaleDays) return null
+    return guaranteeDiscount(game.id)
   }
 
   function discountOn(id: string, day: number): Discount {

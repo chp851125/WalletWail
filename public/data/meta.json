@@ -164,9 +164,38 @@
    0.8,
    1.0
   ],
-  "durationDays": 1,
   "excludeBehaviors": [
    "event_only"
+  ]
+ },
+ "pricing": {
+  "discountStep": 5,
+  "weeklySaleDays": [
+   3,
+   7
+  ],
+  "guaranteeSaleDays": 7,
+  "levels": {
+   "bone": 50,
+   "mega": 80
+  },
+  "flashWeights": [
+   {
+    "minCap": 80,
+    "weight": 4
+   },
+   {
+    "minCap": 70,
+    "weight": 2
+   },
+   {
+    "minCap": 0,
+    "weight": 1
+   }
+  ],
+  "startDateRange": [
+   "2026-01-01",
+   "2026-12-31"
   ]
  },
  "sequelBoost": {
