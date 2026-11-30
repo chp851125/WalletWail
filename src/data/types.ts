@@ -104,6 +104,7 @@ export interface Meta {
   runLength: {
     minDays: number
     presets: number[]
+    defaultDays: number
     unlimited: boolean
     extendOptions: number[]
     guaranteeEventInRun: boolean

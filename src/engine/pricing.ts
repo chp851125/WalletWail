@@ -148,7 +148,7 @@ export function createPricer(games: Game[], meta: Meta, seed: string, startDay: 
     const { eventParticipation } = meta.saleBehaviors[game.saleBehavior]
     return instances.flatMap(({ event, year }): Discount[] => {
       const { id: eventId, themeTags } = event
-      if (themeTags.length > 0 && !themeTags.some((t) => game.tags.includes(t))) return []
+      if (!matchesTheme(game, themeTags)) return []
       const keys = [seed, game.id, 'ev', eventId, year]
       if (rand(...keys) >= eventParticipation * event.participation) return []
       const discount = drawDiscount(capOf(game.id), event.nearCapChance, ...keys)
@@ -163,12 +163,18 @@ export function createPricer(games: Game[], meta: Meta, seed: string, startDay: 
     return { discount: Math.min(cap, roundStep(raw)), source: 'flash' }
   }
 
-  function guaranteeEventOf(id: string, release: number): EventInstance | null {
-    let picked = guaranteeEventCache.get(id)
+  const matchesTheme = (game: Game, themeTags: string[]) =>
+    themeTags.length === 0 || themeTags.some((t) => game.tags.includes(t))
+
+  function guaranteeEventOf(game: Game, release: number): EventInstance | null {
+    let picked = guaranteeEventCache.get(game.id)
     if (picked !== undefined) return picked
-    const pool = pastEvents.filter((e) => e.endDay >= release + newRelease.noDiscountDays)
-    picked = pool[Math.floor(rand(seed, id, 'guaev') * pool.length)] ?? null
-    guaranteeEventCache.set(id, picked)
+    const pool = pastEvents.filter(
+      (e) =>
+        e.endDay >= release + newRelease.noDiscountDays && matchesTheme(game, e.event.themeTags),
+    )
+    picked = pool[Math.floor(rand(seed, game.id, 'guaev') * pool.length)] ?? null
+    guaranteeEventCache.set(game.id, picked)
     return picked
   }
 
@@ -180,7 +186,7 @@ export function createPricer(games: Game[], meta: Meta, seed: string, startDay: 
   function guaranteeSale(game: Game, release: number, day: number): Discount | null {
     if (!prehistoryGuarantee.tiers.includes(game.tier)) return null
     if (game.saleBehavior === 'event_only') {
-      const picked = guaranteeEventOf(game.id, release)
+      const picked = guaranteeEventOf(game, release)
       if (!picked || day < picked.startDay || day > picked.endDay) return null
       return { ...guaranteeDiscount(game.id), eventId: picked.event.id }
     }
