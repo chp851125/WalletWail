@@ -74,8 +74,15 @@ export interface Meta {
     perDay: Range
     preferHighCap: boolean
     nearCapRange: Range
-    durationDays: number
     excludeBehaviors: SaleBehavior[]
+  }
+  pricing: {
+    discountStep: number
+    weeklySaleDays: Range
+    guaranteeSaleDays: number
+    levels: { bone: number; mega: number }
+    flashWeights: { minCap: number; weight: number }[]
+    startDateRange: [string, string]
   }
   sequelBoost: { days: number; prevGameWeeklySaleChanceMultiplier: number }
   newRelease: { noDiscountDays: number; showcaseDays: number }

@@ -2,9 +2,6 @@ import type { Meta } from '../data/types.ts'
 import { eventInstances, toDay } from './calendar.ts'
 import { rand } from './rng.ts'
 
-const FIRST_START = '2026-01-01'
-const LAST_START = '2026-12-31'
-
 export interface RunConfig {
   seed: string
   days: number | null
@@ -12,8 +9,8 @@ export interface RunConfig {
 }
 
 export function createRunConfig(seed: string, days: number | null, meta: Meta): RunConfig {
-  const first = toDay(FIRST_START)
-  const all = Array.from({ length: toDay(LAST_START) - first + 1 }, (_, i) => first + i)
+  const [first, last] = meta.pricing.startDateRange.map(toDay)
+  const all = Array.from({ length: last - first + 1 }, (_, i) => first + i)
   const { guaranteeLargeEventIfDaysAtLeast } = meta.runLength
   const filtered =
     days === null
