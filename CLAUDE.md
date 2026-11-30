@@ -128,7 +128,7 @@
 - 史低只在卡片顯示時計算；lowOnly 篩選才對候選全部計算。
 - src/app/UiContext.tsx：記憶體內的瀏覽篩選條件（回開局畫面時清掉）；useStoreCtx.ts：開局後取得 ctx。
 - 元件：Cover（佔位，Step 7 只換內部、props 不改）、RatingBadge、PriceTag、GameCard、GameGrid、Carousel（6 秒，滑鼠移入或焦點在內暫停）、Section。
-- 頁面：StorePage、BrowsePage（每頁 24 款）＋ FilterPanel；成人向關閉時隱藏成人向標籤。樣式在 src/styles/store.css。
+- 頁面：StorePage、BrowsePage（每頁 24 款）＋ FilterPanel；成人向關閉時隱藏成人向標籤。樣式在 src/styles/store.css 與 browse.css。
 
 ## 已知資料問題
 （由 npm run validate 的結果記錄於此）
