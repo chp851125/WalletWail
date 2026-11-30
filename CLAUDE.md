@@ -69,13 +69,14 @@
 - [x] Step 2：價格引擎（種子、節日日曆、折扣上限、每日閃購、史低）
 - [x] Step 3：遊戲狀態邏輯（錢包、模式、購買、退款、願望單、結算）
 - [x] Step 4：應用骨架（狀態串接、hash 路由、頂欄、開局畫面、設定頁、到期橫幅、規則頁佔位）
-- [ ] Step 5：商城首頁、全部遊戲（搜尋、左側篩選欄、排序）、詳情頁、成人向過濾
-- [ ] Step 6：SVG 封面（分兩批）
-- [ ] Step 7：購物車、結帳、遊戲庫、願望單頁、退款
-- [ ] Step 8：價格歷史圖與購買比較表
-- [ ] Step 9：統計頁、帳號價值、成就
-- [ ] Step 10：骨折列表、新品專區、到期與結算視窗完整版、RESET 完整版、規則頁完整版
-- [ ] Step 11：收尾檢查
+- [x] Step 5：共用元件與商城邏輯、商城首頁、全部遊戲頁（搜尋、左側篩選欄、排序）、成人向過濾
+- [ ] Step 6：遊戲詳情頁（含同系列、已擁有顯示、購物車與願望單按鈕）
+- [ ] Step 7：SVG 封面（分兩批）
+- [ ] Step 8：購物車頁、結帳、遊戲庫、願望單頁、退款
+- [ ] Step 9：價格歷史圖與購買比較表
+- [ ] Step 10：統計頁、帳號價值、成就
+- [ ] Step 11：骨折列表、新品專區、到期與結算視窗完整版、RESET 完整版、規則頁完整版
+- [ ] Step 12：收尾檢查
 
 ## 價格引擎說明
 - 位置 src/engine/；日期一律是自 1970-01-01 起的天數整數（UTC）。驗證：`npm run check:engine`。
@@ -114,6 +115,20 @@
 - 預設局長在 meta.runLength.defaultDays。
 - src/lib/format.ts：`formatMoney`、`formatMD`、`formatDate`、`formatDiscount`。
 - src/styles/：theme.css（色彩變數）、app.css（版面與元件）。
+
+## 商城說明
+- 邏輯在 src/store/（純函式），ctx = { games, env, state }，今天 = state.today。驗證：`npm run check:store`。
+- visibility.ts：`isAdult`、`isVisible`、`visibleGames`（已發售且通過成人向過濾）、`compareId`。
+- home.ts：`heroSlides`、`flashToday`、`dailyPicks`、`bonePicks`、`newReleases`、`popular`、`activeEvents`。
+- filters.ts：`BrowseFilters`、`defaultFilters`、`SortKey`、`StoreItem`、`queryGames`；series.ts：`seriesRoot`（回傳 id）、`seriesMembers`。
+- heroSlides：折扣大→小、tier、id；不足 3 款時用熱門補到 3 款。
+- dailyPicks：排除已擁有，評價 ≥85 / ≥70 / 其餘權重 3 / 2 / 1；同天固定，但當天買下推薦中的遊戲會重抽。
+- bonePicks：折扣大→小、現價低→高；newReleases 看 meta.newRelease.showcaseDays。
+- 排序同值以 id 為次序；rating 依好評百分比，評價不足排最後；minRating 啟用時排除評價不足。
+- 史低只在卡片顯示時計算；lowOnly 篩選才對候選全部計算。
+- src/app/UiContext.tsx：記憶體內的瀏覽篩選條件（回開局畫面時清掉）；useStoreCtx.ts：開局後取得 ctx。
+- 元件：Cover（佔位，Step 7 只換內部、props 不改）、RatingBadge、PriceTag、GameCard、GameGrid、Carousel（6 秒，滑鼠移入或焦點在內暫停）、Section。
+- 頁面：StorePage、BrowsePage（每頁 24 款）＋ FilterPanel；成人向關閉時隱藏成人向標籤。樣式在 src/styles/store.css。
 
 ## 已知資料問題
 （由 npm run validate 的結果記錄於此）

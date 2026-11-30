@@ -1,0 +1,334 @@
+.page-wide {
+  max-width: 1200px;
+}
+
+select {
+  padding: 6px 8px;
+  border: 1px solid var(--text-muted);
+  border-radius: 4px;
+  background: var(--panel-deep);
+  color: var(--text);
+  font: inherit;
+}
+
+.button-link {
+  display: inline-block;
+  padding: 6px 14px;
+  border-radius: 4px;
+  background: var(--accent);
+  color: var(--on-accent);
+  text-decoration: none;
+}
+
+.section {
+  margin-bottom: 28px;
+}
+
+.section-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+}
+
+.section-head h2 {
+  margin: 0 0 10px;
+  font-size: 1.2rem;
+}
+
+.cover {
+  position: relative;
+  overflow: hidden;
+  aspect-ratio: 16 / 9;
+}
+
+.cover svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.cover-thumb {
+  width: 120px;
+}
+
+.cover-label {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 2px 8px;
+  background: rgb(0 0 0 / 55%);
+  color: #fff;
+  font-size: 0.8rem;
+}
+
+.cover-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.cover-tier {
+  font-weight: 700;
+}
+
+/* 輪播的資訊層疊在底部，封面標籤移到右上角避免被蓋住 */
+.cover-hero .cover-label {
+  top: 0;
+  bottom: auto;
+  left: auto;
+  max-width: 50%;
+}
+
+.game-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+  gap: 12px;
+}
+
+.game-card {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  background: var(--panel);
+  color: var(--text);
+  text-decoration: none;
+}
+
+.game-card:hover {
+  border-color: var(--accent);
+}
+
+.game-card-cover {
+  position: relative;
+}
+
+.owned-badge {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  padding: 1px 8px;
+  border-radius: 4px;
+  background: var(--panel-deep);
+  color: var(--accent);
+  font-size: 0.8rem;
+}
+
+.game-card-body {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  padding: 8px 10px 10px;
+}
+
+.game-card-name {
+  font-weight: 700;
+}
+
+.rating {
+  font-size: 0.85rem;
+}
+
+.rating-great {
+  color: var(--accent);
+}
+
+.rating-good {
+  color: var(--good-soft);
+}
+
+.rating-mixed {
+  color: var(--mixed);
+}
+
+.rating-bad {
+  color: var(--danger);
+}
+
+.rating-none {
+  color: var(--text-muted);
+}
+
+.price-tag {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.discount {
+  padding: 0 6px;
+  border-radius: 3px;
+  background: var(--panel-deep);
+  font-weight: 700;
+}
+
+.discount-bone {
+  background: var(--accent);
+  color: var(--on-accent);
+}
+
+.discount-mega {
+  background: var(--danger);
+  color: #fff;
+}
+
+.low-badge {
+  padding: 0 6px;
+  border: 1px solid var(--low-gold);
+  border-radius: 3px;
+  color: var(--low-gold);
+  font-size: 0.8rem;
+}
+
+.hero-row {
+  display: grid;
+  grid-template-columns: minmax(0, 3fr) minmax(0, 1fr);
+  gap: 16px;
+}
+
+.flash-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.carousel-stage {
+  position: relative;
+  overflow: hidden;
+  border-radius: 6px;
+  background: var(--panel);
+}
+
+.carousel-events {
+  position: absolute;
+  top: 10px;
+  left: 10px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+}
+
+.carousel-events span {
+  padding: 2px 10px;
+  border-radius: 4px;
+  background: var(--low-gold);
+  color: var(--panel-deep);
+  font-weight: 700;
+}
+
+.carousel-info {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  padding: 10px 16px;
+  background: rgb(18 26 36 / 85%);
+}
+
+.carousel-info h3,
+.carousel-info p {
+  margin: 0 0 4px;
+}
+
+.carousel-controls {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.carousel-controls .dot {
+  width: 12px;
+  height: 12px;
+  padding: 0;
+  border-radius: 50%;
+}
+
+.carousel-controls .dot[aria-current='true'] {
+  background: var(--accent);
+}
+
+.browse-all {
+  text-align: center;
+}
+
+.browse {
+  display: grid;
+  grid-template-columns: 260px minmax(0, 1fr);
+  align-items: start;
+  gap: 16px;
+}
+
+.filter-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.tag-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.tag-list button {
+  padding: 1px 8px;
+  font-size: 0.85rem;
+}
+
+.price-range {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.price-range input {
+  min-width: 0;
+}
+
+.filter-toggle {
+  display: none;
+}
+
+@media (max-width: 899px) {
+  .hero-row,
+  .browse {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .flash-list {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+  }
+
+  .filter-toggle {
+    display: block;
+    width: 100%;
+    margin-bottom: 8px;
+  }
+
+  .browse-filters:not(.open) .filter-panel {
+    display: none;
+  }
+}
+
+@media (max-width: 599px) {
+  .carousel-info {
+    position: static;
+  }
+}

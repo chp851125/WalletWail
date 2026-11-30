@@ -1,37 +1,42 @@
 import { useEffect, useState } from 'react'
 import { GameProvider, useGame } from './app/GameContext.tsx'
 import { useRoute, type Route, type RouteName } from './app/router.ts'
+import { UiProvider } from './app/UiContext.tsx'
 import { ErrorBar } from './components/ErrorBar.tsx'
 import { ExpiredBanner } from './components/ExpiredBanner.tsx'
 import { SetupTopBar, TopBar } from './components/TopBar.tsx'
 import { loadGames, loadMeta } from './data/loadData.ts'
 import type { Game, Meta } from './data/types.ts'
+import { BrowsePage } from './pages/BrowsePage.tsx'
 import { EndedScreen } from './pages/EndedScreen.tsx'
 import { Placeholder } from './pages/Placeholder.tsx'
 import { SettingsPage } from './pages/SettingsPage.tsx'
 import { SetupScreen } from './pages/SetupScreen.tsx'
+import { StorePage } from './pages/StorePage.tsx'
 
 type LoadState =
   | { status: 'loading' }
   | { status: 'error'; message: string }
   | { status: 'ready'; games: Game[]; meta: Meta }
 
-const PLACEHOLDERS: Record<Exclude<RouteName, 'settings'>, [title: string, step: number]> = {
-  store: ['商城', 5],
-  browse: ['全部遊戲', 5],
-  game: ['遊戲詳情', 5],
-  bone: ['骨折列表', 10],
-  library: ['遊戲庫', 7],
-  wishlist: ['願望單', 7],
-  cart: ['購物車', 7],
-  stats: ['統計', 9],
-  rules: ['遊戲規則', 10],
-  settle: ['結算', 10],
+type PlaceholderName = Exclude<RouteName, 'settings' | 'store' | 'browse'>
+
+const PLACEHOLDERS: Record<PlaceholderName, [title: string, step: number]> = {
+  game: ['遊戲詳情', 6],
+  bone: ['骨折列表', 11],
+  library: ['遊戲庫', 8],
+  wishlist: ['願望單', 8],
+  cart: ['購物車', 8],
+  stats: ['統計', 10],
+  rules: ['遊戲規則', 11],
+  settle: ['結算', 11],
 }
 
 function Page({ route }: { route: Route }) {
   const { gamesById } = useGame()
   if (route.name === 'settings') return <SettingsPage />
+  if (route.name === 'store') return <StorePage />
+  if (route.name === 'browse') return <BrowsePage />
   const [title, step] = PLACEHOLDERS[route.name]
   const { id } = route.params
   return (
@@ -51,7 +56,7 @@ function Shell() {
       <>
         <SetupTopBar />
         {route.name === 'rules' ? (
-          <Placeholder title="遊戲規則" step={10}>
+          <Placeholder title="遊戲規則" step={11}>
             <a href="#/store">返回開局畫面</a>
           </Placeholder>
         ) : (
@@ -92,7 +97,9 @@ export default function App() {
   if (load.status === 'ready') {
     return (
       <GameProvider games={load.games} meta={load.meta}>
-        <Shell />
+        <UiProvider>
+          <Shell />
+        </UiProvider>
       </GameProvider>
     )
   }
