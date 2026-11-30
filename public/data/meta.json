@@ -175,6 +175,7 @@
    7
   ],
   "guaranteeSaleDays": 7,
+  "nearLowRatio": 1.15,
   "levels": {
    "bone": 50,
    "mega": 80
