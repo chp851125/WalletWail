@@ -1,4 +1,5 @@
 import { readFileSync } from 'node:fs'
+import { fallbackMotif } from '../src/cover/motifs/fallback.ts'
 import { MOTIFS } from '../src/cover/motifs/index.ts'
 import { clearCoverCache, renderCoverSvg, variantOf, VARIANTS } from '../src/cover/render.ts'
 import { toCoverSpec } from '../src/cover/spec.ts'
@@ -53,13 +54,23 @@ none(failing((o) => !/NaN|undefined|Infinity/.test(o.svg)), '不含 NaN、undefi
 none(failing((o) => balanced(o.svg)), '開關標籤平衡')
 assert(!balanced('<svg><g></svg></g>') && !balanced('<svg><g></svg>'), '平衡檢查可抓出錯誤')
 none(failing((o) => /viewBox="0 0 320 180"/.test(o.svg) && !/<filter|<image|filter=/.test(o.svg)), '固定畫布、無濾鏡與圖片')
-none(failing((o) => o.svg.includes('<text') === (o.showTitle || !Object.hasOwn(MOTIFS, o.spec.motif))), '標題只在 showTitle 時出現')
+none(failing((o) => o.svg.includes('<text') === o.showTitle), '標題只在 showTitle 時出現')
 none(failing((o) => {
   const defined = [...o.svg.matchAll(/ id="([^"]+)"/g)].map((m) => m[1])
   const used = [...o.svg.matchAll(/url\(#([^)]+)\)/g)].map((m) => m[1])
   return new Set(defined).size === defined.length &&
     defined.every((id) => id.startsWith(`cv-${o.spec.id}-`)) && used.every((id) => defined.includes(id))
 }), '漸層 id 帶遊戲前綴、不重複且引用存在')
+
+const motifIds = Object.keys(meta.motifs)
+assert(motifIds.length === 19 && Object.keys(MOTIFS).length === 19 &&
+  motifIds.every((m) => Object.hasOwn(MOTIFS, m) && MOTIFS[m] !== fallbackMotif),
+  `MOTIFS 包含 meta.motifs 全部 ${motifIds.length} 種`)
+none(specs.filter((s) => !Object.hasOwn(MOTIFS, s.motif)).map((s) => `${s.id}:${s.motif}`),
+  `${specs.length} 款都沒有使用 fallback`)
+const unknown = renderCoverSvg({ ...specs[0], id: 'unknown', motif: 'unknown' }, { showTitle: false })
+assert(balanced(unknown) && !unknown.includes('<text') && !/NaN|undefined|Infinity/.test(unknown),
+  '未知 motif 由 fallback 繪製且不含文字')
 
 const evil = { ...specs[0], id: 'evil', seriesSeed: 'evil', name: `<b>&"'x</b>` }
 const evilSvg = renderCoverSvg(evil, { showTitle: true })
@@ -83,7 +94,7 @@ const synthetic = Object.keys(MOTIFS).flatMap((motif) =>
 const synthOut = synthetic.map((spec) => ({ spec, svg: renderCoverSvg(spec, { showTitle: true }) }))
 none(synthOut.filter((o) => Buffer.byteLength(o.svg) > LIMIT[o.spec.tier] * 1024 ||
   !balanced(o.svg) || /NaN|undefined|Infinity/.test(o.svg)).map((o) => o.spec.id),
-  `合成資料 ${synthOut.length} 張（10 motif × 5 tier）大小與格式合格`)
+  `合成資料 ${synthOut.length} 張（${Object.keys(MOTIFS).length} motif × 5 tier）大小與格式合格`)
 
 for (const showTitle of [true, false]) {
   const list = outputs.filter((o) => o.showTitle === showTitle)
@@ -92,7 +103,7 @@ for (const showTitle of [true, false]) {
   assert(new Set(body).size === list.length, `showTitle=${showTitle} 的 ${list.length} 張互不相同`)
 }
 
-for (const motif of Object.keys(MOTIFS)) {
+for (const motif of motifIds) {
   const used = specs.filter((s) => s.motif === motif)
   const variants = new Set(used.map(variantOf))
   assert(variants.size >= VARIANTS, `${motif}：${used.length} 款用到 ${variants.size} 種 variant`)
@@ -125,6 +136,15 @@ for (const tier of ['A', 'B', 'C', 'D', 'E'] as const) {
   const avg = Math.round(sizes.reduce((a, b) => a + b, 0) / sizes.length)
   console.log(`  ${tier}：${avg} / ${Math.max(...sizes)} / ${LIMIT[tier] * 1024}（${sizes.length / 2} 款）`)
 }
-console.log(`渲染 ${games.length} 款 × 2：${elapsed.toFixed(1)} ms`)
+console.log('\n各 motif 遊戲數與 variant 分佈（0 / 1 / 2）')
+for (const motif of motifIds) {
+  const list = specs.filter((s) => s.motif === motif).map(variantOf)
+  const counts = Array.from({ length: VARIANTS }, (_, v) => list.filter((x) => x === v).length)
+  console.log(`  ${motif}：${list.length} 款（${counts.join(' / ')}）`)
+}
+clearCoverCache()
+const timed = performance.now()
+for (const spec of specs) renderCoverSvg(spec, { showTitle: false })
+console.log(`\n渲染 ${games.length} 款：${(performance.now() - timed).toFixed(1)} ms（首輪 × 2：${elapsed.toFixed(1)} ms）`)
 console.log(`\n通過 ${passed}，失敗 ${failures}`)
 if (failures > 0) process.exit(1)
