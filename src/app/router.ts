@@ -2,7 +2,7 @@ import { useMemo, useSyncExternalStore } from 'react'
 
 const PAGES = [
   'store', 'browse', 'game', 'bone', 'library', 'wishlist',
-  'cart', 'stats', 'rules', 'settings', 'settle',
+  'cart', 'stats', 'rules', 'settings', 'settle', 'covers',
 ] as const
 
 export type RouteName = (typeof PAGES)[number]

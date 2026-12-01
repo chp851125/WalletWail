@@ -71,7 +71,8 @@
 - [x] Step 4：應用骨架（狀態串接、hash 路由、頂欄、開局畫面、設定頁、到期橫幅、規則頁佔位）
 - [x] Step 5：共用元件與商城邏輯、商城首頁、全部遊戲頁（搜尋、左側篩選欄、排序）、成人向過濾
 - [x] Step 6：遊戲詳情頁（含同系列、已擁有顯示、購物車與願望單按鈕）
-- [ ] Step 7：SVG 封面（分兩批）
+- [x] Step 7：SVG 封面（上）框架與前 10 種構圖
+- [ ] Step 7b：SVG 封面（下）後 9 種構圖
 - [ ] Step 8：購物車頁、結帳、遊戲庫、願望單頁、退款
 - [ ] Step 9：價格歷史圖與購買比較表
 - [ ] Step 10：統計頁、帳號價值、成就
@@ -127,7 +128,7 @@
 - 排序同值以 id 為次序；rating 依好評百分比，評價不足排最後；minRating 啟用時排除評價不足。
 - 史低只在卡片顯示時計算；lowOnly 篩選才對候選全部計算。
 - src/app/UiContext.tsx：記憶體內的瀏覽篩選條件（回開局畫面時清掉）；useStoreCtx.ts：開局後取得 ctx。
-- 元件：Cover（佔位，Step 7 只換內部、props 不改）、RatingBadge、PriceTag、GameCard、GameGrid、Carousel（6 秒，滑鼠移入或焦點在內暫停）、Section。
+- 元件：Cover（SVG 封面，見封面說明）、RatingBadge、PriceTag、GameCard、GameGrid、Carousel（6 秒，滑鼠移入或焦點在內暫停）、Section。
 - 頁面：StorePage、BrowsePage（每頁 24 款）＋ FilterPanel；成人向關閉時隱藏成人向標籤。樣式在 src/styles/store.css 與 browse.css。
 
 ## 詳情頁說明
@@ -138,6 +139,19 @@
 - 詳情頁依序判斷：找不到 id → 成人向隱藏 → 尚未發售 → 完整內容。成人向關閉時同系列與前作連結也不顯示成人向作品。
 - src/pages/：GameDetailPage、GameInfo、PurchaseArea；src/components/：PricePanel、OwnershipPanel、SeriesTab；樣式 src/styles/detail.css。
 - router.ts 的 `canGoBack()` 以 history.state.depth 判斷站內是否有上一頁，沒有則回 #/store。
+
+## 封面說明
+- src/cover/：types、util、tiers、title、janky、render、spec（`toCoverSpec`）、motifs/（一檔一構圖、fallback、index 的 `MOTIFS`）。驗證：`npm run check:cover`。
+- 畫布固定 `0 0 320 180`；`renderCoverSvg(spec, { showTitle })` 回傳完整 svg 字串，以 `id:showTitle` 快取（`clearCoverCache`）。禁用圖片、外部字型、filter。
+- DrawCtx：`rnd`（同系列共用，構圖主體）、`fine`（自己 id，雜點與擾動）、`p`、`detail`、`variant`（0–2）、`jank`、`uid`（漸層 id 前綴）、`w`、`h`。
+- detail 等級：tier E=0（純色底、無裝飾）、D=1、C=2、B=3、A=4（金屬框、角飾、光暈、星點）；構圖元素隨 detail 遞增。
+- variant = hash(`cover-variant-3|seriesSeed`) % 3；後綴讓現有資料每種 motif 都湊滿 3 種，改資料後 check:cover 失敗就換後綴。
+- 標題風格依 tags 優先序：gothic、wild、elegant、serif、mono、impact、block、round、其餘 sans；位於下方約三分之一，超過 10 全形字寬分兩行。
+- showTitle：Cover 的 size 為 hero 時預設 true，card / thumb 為 false；輪播 hero 傳 false。
+- 大小上限：E 3、D 5、C 8、B 11、A 16 KB。
+- 系列徽章是 Cover 疊的 HTML：sequel 顯示系列序號羅馬數字，spinoff 顯示「外傳」。
+- 尚未實作（Step 7b）：cards、sword、planet、mountain、cat、food、party、ghost、heart，由 fallback 顯示「待 7b」。
+- 隱藏路由 `#/covers`（任何階段可開、不在導覽）：樣本模式與全部遊戲模式（遵守成人向開關）。
 
 ## 已知資料問題
 （由 npm run validate 的結果記錄於此）

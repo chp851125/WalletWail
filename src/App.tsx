@@ -8,6 +8,7 @@ import { SetupTopBar, TopBar } from './components/TopBar.tsx'
 import { loadGames, loadMeta } from './data/loadData.ts'
 import type { Game, Meta } from './data/types.ts'
 import { BrowsePage } from './pages/BrowsePage.tsx'
+import { CoversPage } from './pages/CoversPage.tsx'
 import { EndedScreen } from './pages/EndedScreen.tsx'
 import { GameDetailPage } from './pages/GameDetailPage.tsx'
 import { Placeholder } from './pages/Placeholder.tsx'
@@ -20,7 +21,7 @@ type LoadState =
   | { status: 'error'; message: string }
   | { status: 'ready'; games: Game[]; meta: Meta }
 
-type PlaceholderName = Exclude<RouteName, 'settings' | 'store' | 'browse' | 'game'>
+type PlaceholderName = Exclude<RouteName, 'settings' | 'store' | 'browse' | 'game' | 'covers'>
 
 const PLACEHOLDERS: Record<PlaceholderName, [title: string, step: number]> = {
   bone: ['骨折列表', 11],
@@ -36,6 +37,7 @@ function Page({ route }: { route: Route }) {
   if (route.name === 'settings') return <SettingsPage />
   if (route.name === 'store') return <StorePage />
   if (route.name === 'browse') return <BrowsePage />
+  if (route.name === 'covers') return <CoversPage />
   if (route.name === 'game') {
     return <GameDetailPage key={route.params.id} id={route.params.id} />
   }
@@ -47,6 +49,8 @@ function Shell() {
   const { state } = useGame()
   const route = useRoute()
 
+  // 封面圖鑑不依賴遊戲狀態，任何階段都能開
+  if (route.name === 'covers' && state.phase !== 'playing') return <CoversPage />
   if (state.phase === 'ended') return <EndedScreen />
   if (state.phase === 'setup') {
     return (
