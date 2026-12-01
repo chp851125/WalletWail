@@ -1,22 +1,32 @@
+import { useGame } from '../app/GameContext.tsx'
+import { renderCoverSvg } from '../cover/render.ts'
+import { toCoverSpec } from '../cover/spec.ts'
 import type { Game } from '../data/types.ts'
+import { toRoman } from '../lib/format.ts'
+import { seriesMembers } from '../store/series.ts'
 
 interface Props {
   game: Game
   size: 'card' | 'hero' | 'thumb'
+  showTitle?: boolean
 }
 
-export function Cover({ game, size }: Props) {
+function seriesBadge(game: Game, gamesById: Map<string, Game>): string | null {
+  if (game.entryType === 'spinoff') return '外傳'
+  if (game.entryType !== 'sequel') return null
+  const index = seriesMembers(game.id, gamesById).findIndex((g) => g.id === game.id)
+  return index > 0 ? toRoman(index + 1) : null
+}
+
+export function Cover({ game, size, showTitle = size === 'hero' }: Props) {
+  const { gamesById } = useGame()
+  const svg = renderCoverSvg(toCoverSpec(game, gamesById), { showTitle })
+  const badge = seriesBadge(game, gamesById)
   return (
     <div className={`cover cover-${size}`}>
-      <svg viewBox="0 0 160 90" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
-        <rect width="160" height="90" fill={game.color1} />
-        <circle cx="116" cy="30" r="20" fill={game.color2} />
-        <polygon points="20,90 70,34 120,90" fill={game.color3} />
-      </svg>
-      <div className="cover-label">
-        <span className="cover-name">{game.name}</span>
-        <span className="cover-tier">{game.tier}</span>
-      </div>
+      {/* SVG 字串內的文字皆已 esc，資料只來自本地檔案 */}
+      <div className="cover-art" dangerouslySetInnerHTML={{ __html: svg }} />
+      {badge && <span className="series-badge">{badge}</span>}
     </div>
   )
 }

@@ -18,3 +18,17 @@ export function formatDate(day: number): string {
 export function formatDiscount(d: number): string {
   return `-${d}%`
 }
+
+const ROMAN: [number, string][] = [[10, 'X'], [9, 'IX'], [5, 'V'], [4, 'IV'], [1, 'I']]
+
+export function toRoman(value: number): string {
+  let rest = value
+  let out = ''
+  for (const [amount, symbol] of ROMAN) {
+    while (rest >= amount) {
+      out += symbol
+      rest -= amount
+    }
+  }
+  return out
+}
