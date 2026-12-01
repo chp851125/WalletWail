@@ -12,5 +12,5 @@ export const fallbackMotif: MotifFn = (c) => {
   art += times(c.detail * 2, () =>
     rect(between(fine, 10, 290), between(fine, 20, 150), between(fine, 8, 26), between(fine, 8, 26),
       lighten(p.mid, 0.25), 'opacity=".45"'))
-  return `${art}<text x="12" y="22" font-size="11" font-family="sans-serif" fill="#fff" opacity=".8">待 7b</text>`
+  return art
 }

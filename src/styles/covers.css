@@ -22,6 +22,13 @@
   font-size: 0.8rem;
 }
 
+.cover-variants {
+  margin-left: 8px;
+  color: var(--text-muted);
+  font-size: 0.8rem;
+  font-weight: normal;
+}
+
 .cover-filters,
 .cover-pager {
   margin: 12px 0;

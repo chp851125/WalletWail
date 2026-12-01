@@ -72,7 +72,7 @@
 - [x] Step 5：共用元件與商城邏輯、商城首頁、全部遊戲頁（搜尋、左側篩選欄、排序）、成人向過濾
 - [x] Step 6：遊戲詳情頁（含同系列、已擁有顯示、購物車與願望單按鈕）
 - [x] Step 7：SVG 封面（上）框架與前 10 種構圖
-- [ ] Step 7b：SVG 封面（下）後 9 種構圖
+- [x] Step 7b：SVG 封面（下）後 9 種構圖
 - [ ] Step 8：購物車頁、結帳、遊戲庫、願望單頁、退款
 - [ ] Step 9：價格歷史圖與購買比較表
 - [ ] Step 10：統計頁、帳號價值、成就
@@ -150,7 +150,8 @@
 - showTitle：Cover 的 size 為 hero 時預設 true，card / thumb 為 false；輪播 hero 傳 false。
 - 大小上限：E 3、D 5、C 8、B 11、A 16 KB。
 - 系列徽章是 Cover 疊的 HTML：sequel 顯示系列序號羅馬數字，spinoff 顯示「外傳」。
-- 尚未實作（Step 7b）：cards、sword、planet、mountain、cat、food、party、ghost、heart，由 fallback 顯示「待 7b」。
+- 19 種 motif（括號為 variant 數）：castle(3)、spaceship(3)、forest(3)、city(3)、ocean(3)、robot(3)、dragon(3)、car(3)、farm(3)、skull(3)、cards(3)、sword(3)、planet(3)、mountain(3)、cat(3)、food(3)、party(3)、ghost(3)、heart(3)。
+- fallback 只給未知 motif 用，畫不含文字的抽象形狀。
 - 隱藏路由 `#/covers`（任何階段可開、不在導覽）：樣本模式與全部遊戲模式（遵守成人向開關）。
 
 ## 已知資料問題
