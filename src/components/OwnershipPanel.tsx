@@ -1,4 +1,5 @@
 import { useGame } from '../app/GameContext.tsx'
+import { useShopActions } from '../app/useShopActions.ts'
 import type { Comparison } from '../game/index.ts'
 import { formatDiscount, formatMoney } from '../lib/format.ts'
 import type { ownershipInfo } from '../store/detail.ts'
@@ -13,14 +14,9 @@ function verdictText({ verdict, vsCurrent }: Comparison): string {
 type Props = NonNullable<ReturnType<typeof ownershipInfo>>
 
 export function OwnershipPanel({ purchase, comparison, refund }: Props) {
-  const { state, dispatch, gamesById } = useGame()
+  const { state } = useGame()
+  const actions = useShopActions()
   const buyDay = purchase.day - state.run!.startDay + 1
-  const ask = () => {
-    const name = gamesById.get(purchase.gameId)!.name
-    if (window.confirm(`確定要退款《${name}》？將退回 ${formatMoney(purchase.price)}。`)) {
-      dispatch({ type: 'REFUND', gameId: purchase.gameId })
-    }
-  }
 
   return (
     <div className="price-panel">
@@ -34,7 +30,7 @@ export function OwnershipPanel({ purchase, comparison, refund }: Props) {
       {refund.canRefund ? (
         <div className="row">
           <span>可退款（還剩 {refund.daysLeft} 天）</span>
-          <button type="button" onClick={ask}>退款</button>
+          <button type="button" onClick={() => actions.refund(purchase.gameId)}>退款</button>
         </div>
       ) : (
         <span className="muted">{refund.reason}</span>

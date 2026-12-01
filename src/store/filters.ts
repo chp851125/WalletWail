@@ -1,5 +1,5 @@
 import { ratingRank } from '../data/rating.ts'
-import type { Game } from '../data/types.ts'
+import type { Game, Meta } from '../data/types.ts'
 import { toDay } from '../engine/calendar.ts'
 import type { DiscountLevel } from '../engine/pricing.ts'
 import { ownedIds } from '../game/index.ts'
@@ -41,11 +41,16 @@ export interface StoreItem {
   owned: boolean
 }
 
+export function matchesQuery(game: Game, query: string, meta: Meta): boolean {
+  const needle = query.trim().toLowerCase()
+  const texts = [game.name, game.tagline, game.developer, ...game.tags.map((t) => meta.tags[t])]
+  return needle === '' || texts.some((text) => text.toLowerCase().includes(needle))
+}
+
 export function queryGames(ctx: StoreCtx, filters: BrowseFilters): StoreItem[] {
   const { env, state } = ctx
   const { meta, pricer } = env
   const owned = new Set(ownedIds(state))
-  const query = filters.query.trim().toLowerCase()
   // 評價不足的 rank 排在所有等級之後
   const unrated = meta.ratingLevels.length
   const rankOf = (g: Game) => ratingRank(g.ratingPercent, g.reviewCount, meta) ?? unrated
@@ -54,11 +59,6 @@ export function queryGames(ctx: StoreCtx, filters: BrowseFilters): StoreItem[] {
       ? null
       : meta.ratingLevels.findIndex((l) => l.id === filters.minRating)
 
-  const matchesQuery = (g: Game) =>
-    query === '' ||
-    [g.name, g.tagline, g.developer, ...g.tags.map((t) => meta.tags[t])].some((text) =>
-      text.toLowerCase().includes(query),
-    )
   const matchesTags = (g: Game) => {
     if (filters.tags.length === 0) return true
     const has = (t: string) => g.tags.includes(t)
@@ -68,7 +68,7 @@ export function queryGames(ctx: StoreCtx, filters: BrowseFilters): StoreItem[] {
   const items = visibleGames(ctx)
     .filter(
       (g) =>
-        matchesQuery(g) &&
+        matchesQuery(g, filters.query, meta) &&
         matchesTags(g) &&
         (minRank === null || rankOf(g) <= minRank) &&
         !(filters.hideOwned && owned.has(g.id)),

@@ -4,10 +4,14 @@ import { useRoute, type Route, type RouteName } from './app/router.ts'
 import { UiProvider } from './app/UiContext.tsx'
 import { ErrorBar } from './components/ErrorBar.tsx'
 import { ExpiredBanner } from './components/ExpiredBanner.tsx'
+import { NoticeToast } from './components/NoticeToast.tsx'
 import { SetupTopBar, TopBar } from './components/TopBar.tsx'
 import { loadGames, loadMeta } from './data/loadData.ts'
 import type { Game, Meta } from './data/types.ts'
 import { BrowsePage } from './pages/BrowsePage.tsx'
+import { CartPage } from './pages/CartPage.tsx'
+import { LibraryPage } from './pages/LibraryPage.tsx'
+import { WishlistPage } from './pages/WishlistPage.tsx'
 import { CoversPage } from './pages/CoversPage.tsx'
 import { EndedScreen } from './pages/EndedScreen.tsx'
 import { GameDetailPage } from './pages/GameDetailPage.tsx'
@@ -21,13 +25,13 @@ type LoadState =
   | { status: 'error'; message: string }
   | { status: 'ready'; games: Game[]; meta: Meta }
 
-type PlaceholderName = Exclude<RouteName, 'settings' | 'store' | 'browse' | 'game' | 'covers'>
+type PlaceholderName = Exclude<
+  RouteName,
+  'settings' | 'store' | 'browse' | 'game' | 'covers' | 'cart' | 'library' | 'wishlist'
+>
 
 const PLACEHOLDERS: Record<PlaceholderName, [title: string, step: number]> = {
   bone: ['骨折列表', 11],
-  library: ['遊戲庫', 8],
-  wishlist: ['願望單', 8],
-  cart: ['購物車', 8],
   stats: ['統計', 10],
   rules: ['遊戲規則', 11],
   settle: ['結算', 11],
@@ -38,6 +42,9 @@ function Page({ route }: { route: Route }) {
   if (route.name === 'store') return <StorePage />
   if (route.name === 'browse') return <BrowsePage />
   if (route.name === 'covers') return <CoversPage />
+  if (route.name === 'cart') return <CartPage />
+  if (route.name === 'library') return <LibraryPage />
+  if (route.name === 'wishlist') return <WishlistPage />
   if (route.name === 'game') {
     return <GameDetailPage key={route.params.id} id={route.params.id} />
   }
@@ -72,6 +79,7 @@ function Shell() {
       <ErrorBar />
       <ExpiredBanner />
       <Page route={route} />
+      <NoticeToast />
     </>
   )
 }

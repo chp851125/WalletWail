@@ -73,7 +73,7 @@
 - [x] Step 6：遊戲詳情頁（含同系列、已擁有顯示、購物車與願望單按鈕）
 - [x] Step 7：SVG 封面（上）框架與前 10 種構圖
 - [x] Step 7b：SVG 封面（下）後 9 種構圖
-- [ ] Step 8：購物車頁、結帳、遊戲庫、願望單頁、退款
+- [x] Step 8：購物車頁、結帳、遊戲庫、願望單頁、退款
 - [ ] Step 9：價格歷史圖與購買比較表
 - [ ] Step 10：統計頁、帳號價值、成就
 - [ ] Step 11：骨折列表、新品專區、到期與結算視窗完整版、RESET 完整版、規則頁完整版
@@ -153,6 +153,19 @@
 - 19 種 motif（括號為 variant 數）：castle(3)、spaceship(3)、forest(3)、city(3)、ocean(3)、robot(3)、dragon(3)、car(3)、farm(3)、skull(3)、cards(3)、sword(3)、planet(3)、mountain(3)、cat(3)、food(3)、party(3)、ghost(3)、heart(3)。
 - fallback 只給未知 motif 用，畫不含文字的抽象形狀。
 - 隱藏路由 `#/covers`（任何階段可開、不在導覽）：樣本模式與全部遊戲模式（遵守成人向開關）。
+
+## 清單頁說明
+- src/store/lists.ts（驗證：`npm run check:lists`）：`cartSummary`、`libraryRows`、`refundedRows`、`wishlistRows`。
+- cartSummary：lines 的 lowStatus 為 `lowStatus()` 完整回傳；slotsLeft 扣掉擁有與購物車，可為負；issues 判斷同 CHECKOUT。
+- 購物車不套用成人向過濾（結帳內容必須看得到）。
+- libraryRows 的 ownedCount、unplayedCount、spent 含被隱藏的成人向、不受篩選影響；標籤篩選需全部符合。
+- 遊戲庫排序：購買價高到低、評價好到差、名稱 zh-Hant、vsCurrent 與 vsLowest 大到小（買貴最多在前），同值依 id。
+- vsCurrent / vsLowest ＝ 購買價 − 比較價；正值紅色（買貴）、負值青綠。
+- wishlistRows 只回傳可見列；頁面以願望單總數相減得出隱藏數。
+- Notice：`useUi().showNotice(text, kind)`，4 秒消失，NoticeToast 固定右下角；失敗仍走 ErrorBar。
+- src/app/useShopActions.ts：購物車、願望單、結帳、退款（含 confirm）的共用操作；先以純 reducer 試算，成功才提示。
+- 元件：GameCell（縮圖加名稱）、StatusBadge（史低狀態）；樣式 src/styles/lists.css。
+- 遊戲庫與願望單的篩選排序為頁面內狀態，離開頁面即重置。
 
 ## 已知資料問題
 （由 npm run validate 的結果記錄於此）
