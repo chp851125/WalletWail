@@ -1,0 +1,224 @@
+.notice-area {
+  position: fixed;
+  right: 16px;
+  bottom: 16px;
+  z-index: 10;
+  max-width: calc(100vw - 32px);
+  pointer-events: none;
+}
+
+.notice {
+  padding: 10px 16px;
+  border-left: 4px solid var(--accent);
+  border-radius: 4px;
+  background: var(--panel-deep);
+  box-shadow: 0 4px 16px rgb(0 0 0 / 40%);
+}
+
+.notice-info {
+  border-left-color: var(--text-muted);
+}
+
+.notice-warn {
+  border-left-color: var(--low-gold);
+}
+
+.item-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 12px 0 16px;
+  padding: 0;
+  list-style: none;
+}
+
+.item-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+  padding: 10px;
+  border-radius: 6px;
+  background: var(--panel);
+}
+
+.item-row.on-sale {
+  background: color-mix(in srgb, var(--accent) 22%, var(--panel));
+}
+
+.item-row.on-sale .muted {
+  color: var(--text);
+}
+
+.item-info {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+}
+
+.game-cell {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--text);
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.game-cell .cover {
+  flex: none;
+  width: 96px;
+}
+
+.game-cell:hover > span {
+  color: var(--accent);
+}
+
+.summary-list {
+  display: grid;
+  grid-template-columns: auto auto;
+  justify-content: start;
+  gap: 4px 24px;
+  margin: 0;
+}
+
+.summary-list dd {
+  margin: 0;
+  text-align: right;
+  font-weight: 700;
+}
+
+.issue-text {
+  color: var(--low-gold);
+  font-weight: 700;
+}
+
+.library-summary {
+  gap: 20px;
+}
+
+.list-filters {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.table-wrap {
+  margin-bottom: 16px;
+  overflow-x: auto;
+}
+
+.library-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.85rem;
+}
+
+.library-table th,
+.library-table td {
+  padding: 8px 5px;
+  border-bottom: 1px solid var(--bg);
+  background: var(--panel);
+  text-align: left;
+}
+
+.library-table th {
+  color: var(--text-muted);
+  font-weight: 400;
+  white-space: nowrap;
+}
+
+.library-table td {
+  white-space: nowrap;
+}
+
+.library-table td.cell-game {
+  min-width: 150px;
+  white-space: normal;
+}
+
+.library-table .game-cell {
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+}
+
+.library-table button {
+  padding: 2px 8px;
+}
+
+.library-table .low-badge {
+  display: block;
+  width: fit-content;
+}
+
+.diff-over {
+  color: var(--danger);
+}
+
+.diff-under {
+  color: var(--accent);
+}
+
+.verdict-earlier {
+  color: var(--accent);
+}
+
+.verdict-later {
+  color: var(--low-gold);
+}
+
+.refund-log summary {
+  cursor: pointer;
+}
+
+@media (max-width: 899px) {
+  .library-table,
+  .library-table tbody,
+  .library-table tr,
+  .library-table td {
+    display: block;
+  }
+
+  .library-table thead {
+    display: none;
+  }
+
+  .library-table tr {
+    margin-bottom: 12px;
+    overflow: hidden;
+    border-radius: 6px;
+  }
+
+  .library-table td[data-label] {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 4px 10px;
+    border: 0;
+    text-align: right;
+  }
+
+  .library-table td[data-label]::before {
+    content: attr(data-label);
+    color: var(--text-muted);
+  }
+
+  .library-table .game-cell {
+    flex-direction: row;
+    align-items: center;
+  }
+
+  .library-table .low-badge {
+    display: inline-block;
+    margin-left: 6px;
+  }
+}
+
+@media (max-width: 599px) {
+  .item-row {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
