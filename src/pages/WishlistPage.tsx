@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { useShopActions } from '../app/useShopActions.ts'
+import { useShopActions } from '../app/useShopActions.tsx'
 import { useStoreCtx } from '../app/useStoreCtx.ts'
 import { GameCell } from '../components/GameCell.tsx'
 import { PriceTag } from '../components/PriceTag.tsx'

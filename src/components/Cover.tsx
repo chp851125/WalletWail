@@ -1,4 +1,5 @@
 import { useGame } from '../app/GameContext.tsx'
+import { COVER_SHOW_TITLE } from '../cover/config.ts'
 import { renderCoverSvg } from '../cover/render.ts'
 import { toCoverSpec } from '../cover/spec.ts'
 import type { Game } from '../data/types.ts'
@@ -18,7 +19,7 @@ function seriesBadge(game: Game, gamesById: Map<string, Game>): string | null {
   return index > 0 ? toRoman(index + 1) : null
 }
 
-export function Cover({ game, size, showTitle = size === 'hero' }: Props) {
+export function Cover({ game, size, showTitle = COVER_SHOW_TITLE }: Props) {
   const { gamesById } = useGame()
   const svg = renderCoverSvg(toCoverSpec(game, gamesById), { showTitle })
   const badge = seriesBadge(game, gamesById)

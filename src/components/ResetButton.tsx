@@ -1,10 +1,18 @@
+import { useConfirm } from '../app/DialogContext.tsx'
 import { useGame } from '../app/GameContext.tsx'
 import { navigate } from '../app/router.ts'
 
 export function ResetButton() {
   const { dispatch } = useGame()
-  const reset = () => {
-    if (!window.confirm('確定要 RESET？本局所有進度會清除。')) return
+  const ask = useConfirm()
+  const reset = async () => {
+    const ok = await ask({
+      title: '重置所有進度？',
+      message: '所有購買、願望單與統計都會清除，並回到開局畫面。',
+      confirmText: '重置',
+      tone: 'danger',
+    })
+    if (!ok) return
     dispatch({ type: 'RESET' })
     navigate('/store')
   }

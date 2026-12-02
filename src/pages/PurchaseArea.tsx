@@ -1,4 +1,4 @@
-import { useShopActions } from '../app/useShopActions.ts'
+import { useShopActions } from '../app/useShopActions.tsx'
 import { useStoreCtx } from '../app/useStoreCtx.ts'
 import { OwnershipPanel } from '../components/OwnershipPanel.tsx'
 import { PricePanel } from '../components/PricePanel.tsx'

@@ -1,5 +1,6 @@
 import { gameReducer, ownedPurchases, type Action } from '../game/index.ts'
 import { formatMoney } from '../lib/format.ts'
+import { useConfirm } from './DialogContext.tsx'
 import { useGame } from './GameContext.tsx'
 import { useUi, type NoticeKind } from './UiContext.tsx'
 
@@ -15,6 +16,7 @@ const ITEM_TEXT: Record<ItemAction, [text: string, kind: NoticeKind]> = {
 export function useShopActions() {
   const { state, dispatch, env, gamesById } = useGame()
   const { showNotice } = useUi()
+  const ask = useConfirm()
   const nameOf = (gameId: string) => gamesById.get(gameId)!.name
 
   // reducer 是純函式，先試算結果；失敗訊息交給 ErrorBar
@@ -39,12 +41,24 @@ export function useShopActions() {
       showNotice(`結帳成功，買下 ${count} 款遊戲`, 'success')
       return true
     },
-    refund(gameId: string) {
+    async refund(gameId: string) {
       const purchase = ownedPurchases(state).find((p) => p.gameId === gameId)
       if (!purchase) return
       const name = nameOf(gameId)
       const money = formatMoney(purchase.price)
-      if (!window.confirm(`確定要退款《${name}》？將退回 ${money}。`)) return
+      const left = env!.meta.refund.windowDays - (state.today - purchase.day)
+      const ok = await ask({
+        title: '確定退款？',
+        message: (
+          <>
+            <p>遊戲：《{name}》</p>
+            <p>退款金額：{money}</p>
+            <p>剩餘可退天數：{left} 天</p>
+          </>
+        ),
+        confirmText: '退款',
+      })
+      if (!ok) return
       if (!perform({ type: 'REFUND', gameId }).lastError) {
         showNotice(`《${name}》已退款 ${money}`, 'success')
       }

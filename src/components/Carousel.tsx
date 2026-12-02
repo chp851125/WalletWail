@@ -39,7 +39,7 @@ export function Carousel({ games }: { games: Game[] }) {
       }}
     >
       <div className="carousel-stage">
-        <Cover game={game} size="hero" showTitle={false} />
+        <Cover game={game} size="hero" />
         {events.length > 0 && (
           <div className="carousel-events">
             {events.map((e) => (
