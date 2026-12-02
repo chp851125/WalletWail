@@ -80,7 +80,7 @@
 - [x] Step 8b：介面調整（封面不放標題、下一天回首頁、遊戲風格對話框）
 - [x] Step 8c：局長調整與封面差異化（上）：框架強化與前 10 種構圖重做
 - [x] Step 8d：封面差異化（下）後 9 種構圖重做
-- [ ] Step 9：價格歷史圖與購買比較表
+- [x] Step 9：價格歷史圖與統計卡片
 - [ ] Step 10：統計頁、帳號價值、成就
 - [ ] Step 11：骨折列表、新品專區、到期與結算視窗完整版、RESET 完整版、規則頁完整版
 - [ ] Step 12：收尾檢查
@@ -178,6 +178,17 @@
 - src/app/useShopActions.tsx：購物車、願望單、結帳、退款（含 confirm）的共用操作；先以純 reducer 試算，成功才提示。
 - 元件：GameCell（縮圖加名稱）、StatusBadge（史低狀態）；樣式 src/styles/lists.css。
 - 遊戲庫與願望單的篩選排序為頁面內狀態，離開頁面即重置。
+
+
+## 價格歷史說明
+- 邏輯 src/store/history.ts、chartMath.ts（純函式，參數同商城 `ctx`）；元件 src/components/priceHistory/（PriceHistoryTab、PriceChart、PriceStatsCards）；樣式 src/styles/history.css。驗證：`npm run check:history`。
+- `historyOf(ctx, id, 'all' | 90 | 30)`：起點 = max(發售日, startDay − preHistoryDays)，90/30 再取 max(起點, today − N + 1)，終點 today；未發售日不含。
+- `salePeriods`：折扣 > 0 的連續日合成一檔（檔內取最大折扣的來源）；`priceStats` 一律用全部歷史，與圖表範圍無關。
+- lastSale：今天之前最近一檔已結束的特賣（正在特賣時取更早一檔）；「剩 N 天」不可算（不偷看未來），特賣中的卡片副標改顯示折扣。
+- `sourceLabel`：weekly 平日特賣、event 節日中文名、flash 每日閃購、guarantee 特賣、none 原價。
+- chartMath：`makeScale`（y 軸 0 到原價 ×1.05）、`nearestIndex`、`stepPath`（階梯線，價格變動才轉折）、`xTicks`（>90 天為每月 1 日，最多 8 個；其餘依天數取 1/2/5/10/15/20/30 天間隔）。
+- 圖表 viewBox 640×210；顏色走 history.css 的 class 搭配 theme.css 變數（新增 `--marker-purchase`）。svg 加 `data-no-shortcut`，TopBar 快捷鍵守衛會略過它，所以 ←、→ 只移動參考線、不會前進一天。
+- 已退款的購買不標在圖上；史低線只在曾經特賣時顯示；歷史少於 2 天顯示「資料還不夠多，過幾天再來看」。
 
 ## 已知資料問題
 （由 npm run validate 的結果記錄於此）

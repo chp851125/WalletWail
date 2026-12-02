@@ -13,7 +13,8 @@
     "check:store": "tsx scripts/check-store.ts",
     "check:cover": "tsx scripts/check-cover.ts",
     "check:lists": "tsx scripts/check-lists.ts",
-    "check:ui": "tsx scripts/check-ui.ts"
+    "check:ui": "tsx scripts/check-ui.ts",
+    "check:history": "tsx scripts/check-history.ts"
   },
   "dependencies": {
     "react": "^19.3.1",

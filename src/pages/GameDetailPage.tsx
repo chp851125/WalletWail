@@ -3,6 +3,7 @@ import { useGame } from '../app/GameContext.tsx'
 import { canGoBack, navigate } from '../app/router.ts'
 import { useStoreCtx } from '../app/useStoreCtx.ts'
 import { Cover } from '../components/Cover.tsx'
+import { PriceHistoryTab } from '../components/priceHistory/PriceHistoryTab.tsx'
 import { SeriesTab } from '../components/SeriesTab.tsx'
 import type { Game } from '../data/types.ts'
 import { toDay } from '../engine/calendar.ts'
@@ -54,7 +55,7 @@ function Detail({ game }: { game: Game }) {
       </div>
       <div className="tab-panel" role="tabpanel">
         {tab === 'about' && <p className="description">{game.description}</p>}
-        {tab === 'history' && <p className="muted">價格歷史圖將在 Step 9 完成</p>}
+        {tab === 'history' && <PriceHistoryTab gameId={game.id} />}
         {tab === 'series' && <SeriesTab game={game} />}
       </div>
     </>
