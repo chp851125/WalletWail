@@ -23,3 +23,6 @@ export const MOTIFS: Record<string, MotifFn> = {
   castle, spaceship, forest, city, ocean, robot, dragon, car, farm, skull,
   cards, sword, planet, mountain, cat, food, party, ghost, heart,
 }
+
+// 已改為 8 場景新框架的構圖（其餘仍為舊的 3 variant 構圖）
+export const V2_MOTIFS = new Set(['castle', 'spaceship', 'forest', 'city', 'ocean', 'robot', 'dragon', 'car', 'farm', 'skull'])

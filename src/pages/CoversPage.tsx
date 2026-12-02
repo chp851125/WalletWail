@@ -1,11 +1,13 @@
 import { useState } from 'react'
 import { useGame } from '../app/GameContext.tsx'
+import { CoverCompare } from './CoverCompare.tsx'
 import { CoverGallery } from './CoverGallery.tsx'
 import { CoverSamples } from './CoverSamples.tsx'
 
 const MODES = [
   ['samples', '樣本模式'],
   ['all', '全部遊戲'],
+  ['compare', '同構圖對照'],
 ] as const
 
 export function CoversPage() {
@@ -22,7 +24,9 @@ export function CoversPage() {
           </button>
         ))}
       </div>
-      {mode === 'samples' ? <CoverSamples /> : <CoverGallery />}
+      {mode === 'samples' && <CoverSamples />}
+      {mode === 'all' && <CoverGallery />}
+      {mode === 'compare' && <CoverCompare />}
     </main>
   )
 }

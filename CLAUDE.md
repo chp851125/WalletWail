@@ -40,7 +40,7 @@
 - 預設用 mock 資料（即 games.tsv），不連資料庫。
 
 ## 遊戲規則
-- **開局**：模式有無限金錢、自訂金額（500–1,000,000）、系統預設（NT$10,000，不補充）、限購 N 款（預設 10，1–50）。局長自訂天數（最少 10），快捷 30 / 90 / 180 / 365 或無上限。可輸入局種子（格式 WAIL-XXXX）重現同一局，否則隨機產生。起始日期由種子決定，保證局內至少遇到一次節日（局長 ≥60 天保證含一次大型節日）。
+- **開局**：模式有無限金錢、自訂金額（500–1,000,000）、系統預設（NT$10,000，不補充）、限購 N 款（預設 10，1–50）。局長自訂天數（最少 10），快捷 10 / 20 / 30 / 60 或無上限（預設 30）。可輸入局種子（格式 WAIL-XXXX）重現同一局，否則隨機產生。起始日期由種子決定，保證局內至少遇到一次節日（局長 ≥60 天保證含一次大型節日）。
 - **時間**：遊戲內日曆，按「下一天」推進。開局前有 365 天預歷史（同一份節日日曆），供價格圖與史低使用。
 - **價格**：每款遊戲每局由種子抽一個折扣上限（meta.discountCap，神骨折 ≥80% 全體約 20%）。特賣折扣從 minDiscount 到上限之間偏淺抽樣（skewExponent）。平日特賣依 saleBehavior.weeklySaleChance；大節日（meta.events）依 eventParticipation 乘上活動 participation 決定是否參與；小型節日只有符合 themeTags 的遊戲參與。每日閃購 1–2 款（偏向高上限）。A、B 級預歷史內保證至少一次 ≥60%。新作發售 90 天內不打折。續作發售後 30 天，前作特賣機率提高。折扣 ≥80% 要有顯眼的神骨折徽章。
 - **史低**：只算到「今天」為止（含預歷史）。
@@ -78,6 +78,8 @@
 - [x] Step 7b：SVG 封面（下）後 9 種構圖
 - [x] Step 8：購物車頁、結帳、遊戲庫、願望單頁、退款
 - [x] Step 8b：介面調整（封面不放標題、下一天回首頁、遊戲風格對話框）
+- [x] Step 8c：局長調整與封面差異化（上）：框架強化與前 10 種構圖重做
+- [ ] Step 8d：封面差異化（下）後 9 種構圖重做
 - [ ] Step 9：價格歷史圖與購買比較表
 - [ ] Step 10：統計頁、帳號價值、成就
 - [ ] Step 11：骨折列表、新品專區、到期與結算視窗完整版、RESET 完整版、規則頁完整版
@@ -117,7 +119,7 @@
 - src/components/：TopBar（含快捷鍵）、ErrorBar、ExpiredBanner、ResetButton。
 - src/components/AdultToggle：開局畫面與設定頁共用。
 - src/pages/：SetupScreen（含 ModePicker、LengthPicker）、SettingsPage、EndedScreen、Placeholder（`title`、`step`）。
-- 預設局長在 meta.runLength.defaultDays。
+- 預設局長在 meta.runLength.default。
 - src/lib/format.ts：`formatMoney`、`formatMD`、`formatDate`、`formatDiscount`。
 - src/styles/：theme.css（色彩變數）、app.css（版面與元件）。
 
@@ -147,16 +149,20 @@
 ## 封面說明
 - src/cover/：types、util、tiers、title、janky、render、spec（`toCoverSpec`）、motifs/（一檔一構圖、fallback、index 的 `MOTIFS`）。驗證：`npm run check:cover`。
 - 畫布固定 `0 0 320 180`；`renderCoverSvg(spec, { showTitle })` 回傳完整 svg 字串，以 `id:showTitle` 快取（`clearCoverCache`）。禁用圖片、外部字型、filter。
-- DrawCtx：`rnd`（同系列共用，構圖主體）、`fine`（自己 id，雜點與擾動）、`p`、`detail`、`variant`（0–2）、`jank`、`uid`（漸層 id 前綴）、`w`、`h`。
+- DrawCtx：`rnd`（新構圖：各遊戲自己的種子；舊構圖：同系列共用）、`fine`（自己 id，雜點與擾動）、`r(min,max)`、`ri(min,max)`（含兩端）、`chance(p)`、`choice(arr)`（皆用 `rnd`）、`p`、`p2`（`{a,b,c}`，由 `hueShift` 自 palette 衍生：a = accent +35°、b = accent −35°、c = mid +60° 並提亮）、`detail`、`variant`、`jank`、`uid`（漸層 id 前綴）、`w`、`h`、`sig(name, value)`（記錄離散選擇）。
 - detail 等級：tier E=0（純色底、無裝飾）、D=1、C=2、B=3、A=4（金屬框、角飾、光暈、星點）；構圖元素隨 detail 遞增。
-- variant = hash(`cover-variant-3|seriesSeed`) % 3；後綴讓現有資料每種 motif 都湊滿 3 種，改資料後 check:cover 失敗就換後綴。
+- variant：新構圖（`V2_MOTIFS`）= floor(rand(seriesSeed, 'variant', VARIANT_SALT) × 8)（0–7，同系列共用場景；`render.ts` 的 salt 是挑過的，改資料後 check:cover 失敗就換 salt）；舊構圖仍為 hash(`cover-variant-3|seriesSeed`) % 3，Step 8d 改完後移除。
+- 新構圖的 `rnd` 以遊戲自己的 id 播種，因此同系列場景相同、佈局不同；`renderCover(spec, opts)` 回傳 `{ svg, sig, variant }`，`renderCoverSvg` 只回字串。
+- render 最上層另加色罩：以自己的 id 決定是否加（約 70%）、顏色取 p2.a / p2.b / p.mid、透明度 0.06–0.18。
+- 新構圖寫法：一檔一構圖，8 個場景函式放進陣列，以 `scenes[c.variant]` 派發；共用工具在 `src/cover/kit.ts`（`common` 記錄 scene / body / clouds / far 的 sig、`celestial`、`clouds`、`farRidges`、`skyBg`…）；每種至少記錄 6 個 sig，其中 ≥3 個值多於 2 種；detail 0 只畫 2–3 個形狀，元素數量用 detail 限幅（大小上限靠它控制）。
 - 標題風格依 tags 優先序：gothic、wild、elegant、serif、mono、impact、block、round、其餘 sans；位於下方約三分之一，超過 10 全形字寬分兩行。
 - showTitle：Cover 的 size 為 hero 時預設 true，card / thumb 為 false；輪播 hero 傳 false。
-- 大小上限：E 3、D 5、C 8、B 11、A 16 KB。
+- 大小上限：E 3、D 5、C 9、B 13、A 20 KB（check:cover 以 24 款 × 全 tier 的合成資料加長名稱標題壓測）。
 - 系列徽章是 Cover 疊的 HTML：sequel 顯示系列序號羅馬數字，spinoff 顯示「外傳」。
-- 19 種 motif（括號為 variant 數）：castle(3)、spaceship(3)、forest(3)、city(3)、ocean(3)、robot(3)、dragon(3)、car(3)、farm(3)、skull(3)、cards(3)、sword(3)、planet(3)、mountain(3)、cat(3)、food(3)、party(3)、ghost(3)、heart(3)。
+- 19 種 motif：新框架（8 場景）= castle、spaceship、forest、city、ocean、robot、dragon、car、farm、skull；舊框架（3 variant，待 Step 8d）= cards、sword、planet、mountain、cat、food、party、ghost、heart。
 - fallback 只給未知 motif 用，畫不含文字的抽象形狀。
-- 隱藏路由 `#/covers`（任何階段可開、不在導覽）：樣本模式與全部遊戲模式（遵守成人向開關）。
+- 隱藏路由 `#/covers`（任何階段可開、不在導覽）：樣本模式、全部遊戲模式、同構圖對照模式（選一種 motif，不分頁列出資料中全部用到它的遊戲，附 id、variant、tier；皆遵守成人向開關）。
+- check:cover 對新構圖另檢查：variant 種類數、sig 欄位數、兩兩 sig 不完全相同且 ≥90% 配對有 ≥3 欄不同、去色與漸層 id 後字串互不相同；系列前後作 variant 相同但字串不同。
 
 ## 清單頁說明
 - src/store/lists.ts（驗證：`npm run check:lists`）：`cartSummary`、`libraryRows`、`refundedRows`、`wishlistRows`。
