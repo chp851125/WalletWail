@@ -1,82 +1,83 @@
+import { sigBucket } from '../kit.ts'
+import { crownP } from '../props.ts'
 import type { DrawCtx, MotifFn } from '../types.ts'
-import { between, circle, darken, jitter, lighten, line, mix, n, path, polygon, rect, sky, stars, times } from '../util.ts'
+import { circle, darken, ellipse, lighten, line, mix, n, path, polygon, rect, times, xform } from '../util.ts'
+import { backdrop, bannerAt, drawSword as sw, groundBand, rock, type Backdrop, type BladeKind, type GuardKind, type SwordOpts } from './swordParts.ts'
 
-// 原點在護手中央，劍尖朝 +y
-function blade(c: DrawCtx, x: number, y: number, angle: number, len: number) {
-  const { p, detail } = c
-  const steel = lighten(p.mid, 0.68)
-  const gold = p.accent
-  let art = polygon([[-9, 0], [9, 0], [8, len - 18], [0, len], [-8, len - 18]], steel)
-  if (detail >= 3) art += polygon([[0, 0], [9, 0], [8, len - 18], [0, len]], darken(steel, 0.18))
-  if (detail >= 2) art += line(`M0 6V${n(len - 24)}`, darken(steel, 0.38), 1.6)
-  if (detail >= 1) {
-    art += rect(-4, -27, 8, 27, mix(gold, p.bg, 0.45))
-    art += circle(0, -30, 6.5, gold)
-  }
-  art += path('M-27 -2Q-14 -8 0 -6Q14 -8 27 -2L25 5Q12 1 0 3Q-12 1-25 5z', gold)
-  if (detail >= 3) art += line('M-4 -22l8 4M-4 -15l8 4M-4 -8l8 4', darken(gold, 0.15), 1.5)
-  if (detail >= 4) art += circle(0, -1.5, 3.5, lighten(gold, 0.7)) + line(`M-5 8V${n(len - 28)}`, '#fff', 1, 'opacity=".7"')
-  return `<g transform="translate(${n(x)} ${n(y)}) rotate(${n(angle)})">${art}</g>`
-}
+type Scene = (c: DrawCtx, o: SwordOpts) => string
 
-function rock(c: DrawCtx, x: number, y: number, w: number, h: number, tone: number) {
-  const { fine, jank, p } = c
-  const wob = () => jitter(fine, jank ? 9 : 2.5)
-  const base = mix(p.mid, p.bg, tone)
-  const top: [number, number][] = [[x - w * 0.28 + wob(), y - h + wob()], [x + w * 0.2 + wob(), y - h * 0.9 + wob()]]
-  let art = polygon([[x - w / 2, y], [x - w * 0.42 + wob(), y - h * 0.6], ...top, [x + w * 0.46 + wob(), y - h * 0.5], [x + w / 2, y]], base)
-  if (c.detail >= 3) art += polygon([...top, [x + wob(), y - h * 0.55]], lighten(base, 0.18))
-  return art
-}
+const sparkBurst = (c: DrawCtx, x: number, y: number, count: number) =>
+  c.detail >= 2 ? times(count, (i) => {
+    const a = (Math.PI * 2 * i) / count + c.r(-0.2, 0.2)
+    const l = c.r(8, 22)
+    return line(`M${n(x)} ${n(y)}l${n(Math.cos(a) * l)} ${n(Math.sin(a) * l)}`, i % 2 ? c.p2.a : '#fff', 1.4, 'stroke-linecap="round"')
+  }) : ''
 
-function flag(c: DrawCtx, x: number) {
-  const { p, fine, detail, jank } = c
-  const wob = () => jitter(fine, jank ? 10 : 2)
-  let art = rect(x - 2, 24, 4, 136, darken(p.bg, 0.4))
-  art += path(`M${n(x + 2)} 30Q${n(x + 26)} ${n(20 + wob())} ${n(x + 52)} 32L${n(x + 40)} 46L${n(x + 54)} ${n(64 + wob())}Q${n(x + 26)} 52 ${n(x + 2)} 64z`, darken(p.accent, 0.25))
-  if (detail >= 2) art += circle(x + 22, 45, 7, lighten(p.accent, 0.55)) + circle(x, 22, 4, p.accent)
-  if (detail >= 4) art += line(`M${n(x + 4)} 36Q${n(x + 26)} 27 ${n(x + 46)} 37M${n(x + 4)} 58Q${n(x + 26)} 47 ${n(x + 48)} 58`, lighten(p.accent, 0.5), 1.2)
-  return art
-}
+const scenes: Scene[] = [
+  // 0 石中劍
+  (c, o) => {
+    const x = c.r(130, 190)
+    const stones = times(Math.min(o.stones, c.detail + 1), (i) => rock(c, x + (i - o.stones / 2) * c.r(30, 50), 160, c.r(26, 46)))
+    return backdrop(c, o) + groundBand(c, 150) + stones + xform(x, 118, c.r(1.2, 1.6), c.r(-6, 6), sw(c, o, 64)) +
+      (c.detail >= 3 ? ellipse(x, 100, 40, 60, c.p2.a, 'opacity=".12"') : '') + sparkBurst(c, x, 60, o.sparks)
+  },
+  // 1 雙劍交叉加盾
+  (c, o) => {
+    const rot = c.r(28, 48)
+    const shield = path('M-24 -26H24V4Q24 28 0 38Q-24 28 -24 4z', c.p.mid, `stroke="${lighten(c.p.accent, 0.5)}" stroke-width="3"`) +
+      (c.detail >= 2 ? line('M0 -26V36M-24 0H24', c.p.accent, 2.5) : '') + (c.detail >= 3 ? circle(0, 0, 7, c.p2.b) : '')
+    return backdrop(c, o) + (c.detail >= 1 ? xform(160, 100, 1.4, -rot, sw(c, o, 74)) : '') + xform(160, 100, 1.4, rot, sw(c, o, 74)) + xform(160, 96, c.r(1.4, 1.9), 0, shield) +
+      (c.detail >= 3 ? bannerAt(c, c.r(40, 70), 150, 60) : '') + sparkBurst(c, 160, 40, o.sparks)
+  },
+  // 2 單劍直立加旗幟
+  (c, o) => backdrop(c, o) + groundBand(c, 152) + xform(c.r(140, 180), 120, c.r(1.4, 1.9), c.r(-3, 3), sw(c, o, 70)) +
+    (o.banner || c.detail >= 1 ? bannerAt(c, c.r(210, 260), 152, c.r(70, 100)) : '') + (c.detail >= 2 ? bannerAt(c, c.r(50, 90), 152, c.r(50, 80)) : '') + sparkBurst(c, 160, 40, o.sparks),
+  // 3 戰場劍陣
+  (c, o) => backdrop(c, o) + times(Math.min(o.count + 1, c.detail * 2 + 2), (i) => {
+    const sz = c.r(0.7, 1.4)
+    return xform(30 + i * c.r(40, 56), 165 + c.r(-6, 6), sz, c.r(-25, 25), sw(c, o, 58))
+  }) + groundBand(c, 158) + (c.detail >= 2 ? times(5, () => circle(c.r(10, 310), c.r(120, 160), c.r(8, 22), '#999', 'opacity=".18"')) : '') + (c.detail >= 3 ? bannerAt(c, c.r(30, 290), 160, 90) : ''),
+  // 4 劍與皇冠
+  (c, o) => backdrop(c, o) + xform(160, 128, c.r(1.2, 1.5), 0, sw(c, o, 62)) + crownP(c, 160 + c.r(-6, 6), 62, c.r(34, 50)) +
+    (c.detail >= 2 ? ellipse(160, 150, 60, 8, darken(c.p.bg, 0.5), 'opacity=".5"') : '') + sparkBurst(c, 160, 40, o.sparks),
+  // 5 巨劍斜劈與火花
+  (c, o) => {
+    const a = c.r(25, 55)
+    const slash = c.detail >= 1 ? path(`M40 ${n(150 - a)}Q160 ${n(40 + a)} 290 ${n(40 + a)}`, 'none', `stroke="${lighten(c.p.accent, 0.6)}" stroke-width="${n(c.r(5, 9))}" opacity=".35" stroke-linecap="round"`) : ''
+    return backdrop(c, o) + slash + xform(c.r(140, 190), c.r(110, 130), c.r(1.5, 2.1), a, sw(c, { ...o, blade: o.blade === 'rapier' ? 'great' : o.blade }, 84)) +
+      sparkBurst(c, c.r(210, 260), c.r(120, 150), Math.max(o.sparks, 4)) + groundBand(c, 162)
+  },
+  // 6 折劍紀念碑
+  (c, o) => {
+    const x = c.r(120, 200)
+    const stump = xform(x, 138, c.r(2, 2.6), c.r(-4, 4), sw(c, o, 30))
+    const shard = c.detail >= 1 ? xform(x + c.r(34, 60), 162, 1.3, c.r(70, 110), polygon([[-6, 0], [-4, -34], [0, -42], [6, 0]], '#dfe8f0')) : ''
+    return backdrop(c, o) + groundBand(c, 152) + times(Math.min(o.stones, c.detail + 1), (i) => rock(c, x + (i - 1) * c.r(30, 48), 158, c.r(24, 40))) + stump + shard +
+      (c.detail >= 3 ? times(4, (i) => circle(x - 50 + i * 30 + c.r(-6, 6), c.r(40, 90), c.r(1, 2.4), '#fff', 'opacity=".6"')) : '')
+  },
+  // 7 劍刃特寫與倒影
+  (c, o) => {
+    const x = c.r(120, 200)
+    const big = xform(x, 104, c.r(1.2, 1.5), c.r(-4, 4), sw(c, o, 56))
+    return backdrop(c, o) + rect(0, 120, 320, 70, mix(c.p.mid, c.p.bg, 0.4), 'opacity=".85"') +
+      (c.detail >= 1 ? `<g opacity=".28">${xform(x, 136, c.r(1.2, 1.5), 180, sw(c, o, 56))}</g>` : '') + big +
+      (c.detail >= 2 ? line('M0 128H320', '#fff', 0.8, 'opacity=".4"') : '') + sparkBurst(c, x, 30, o.sparks)
+  },
+]
 
 export const sword: MotifFn = (c) => {
-  const { p, rnd, fine, detail, variant, jank } = c
-  const wob = () => jitter(fine, jank ? 9 : 1.2)
-  let art = ''
-  if (detail >= 1) art += sky(`${c.uid}-sky`, darken(p.bg, 0.25), mix(p.mid, p.accent, 0.2))
-  if (detail >= 2) art += [92, 66, 42].map((r) => circle(160, 76, r, p.accent, 'opacity=".08"')).join('')
-  if (detail >= 3) art += stars(fine, 12, lighten(p.accent, 0.5), 90)
-  if (variant === 0) {
-    const angle = 14 + jitter(rnd, 8)
-    const x = 183 + jitter(rnd, 12)
-    art += blade(c, x, 46, angle + wob(), 100)
-    const sx = x - Math.sin((angle * Math.PI) / 180) * 88
-    if (detail >= 2) art += rock(c, sx - 66, 168, 74, 42, 0.5) + rock(c, sx + 70, 170, 86, 36, 0.55)
-    art += rock(c, sx, 168, 120, 58, 0.25)
-    if (detail >= 3) art += line(`M${n(sx - 8)} 114l-10 14 6 10M${n(sx + 6)} 116l14 12`, darken(p.bg, 0.4), 1.4)
-  } else if (variant === 1) {
-    for (const a of [44, -44]) art += blade(c, 160 + Math.sin((a * Math.PI) / 180) * 66, 82 - 0.72 * 66, a + wob(), 128)
-    art += path(`M124 ${n(54 + wob())}Q160 42 196 ${n(54 + wob())}Q198 106 160 128Q122 106 124 54z`, p.mid, `stroke="${p.accent}" stroke-width="4"`)
-    if (detail >= 1) art += polygon([[160, 62], [176 + jitter(rnd, 5), 82], [160, 106], [144 + jitter(rnd, 5), 82]], p.accent)
-    if (detail >= 2) art += path('M160 47Q142 50 128 56Q127 104 160 124z', '#000', 'opacity=".18"')
-    if (detail >= 3) art += [[133, 62], [187, 62], [140, 100], [180, 100]].map(([x, y]) => circle(x, y, 2.6, lighten(p.accent, 0.6))).join('')
-    if (detail >= 4) art += circle(160, 83, 6, lighten(p.accent, 0.75))
-  } else {
-    const x = 128 + jitter(rnd, 16)
-    if (detail >= 1) art += flag(c, x + 74)
-    art += blade(c, x, 48, wob(), 112)
-    if (detail >= 2) art += rock(c, x - 58, 170, 70, 30, 0.5)
-    art += rock(c, x + 2, 172, 92, 30, 0.3)
+  const o: SwordOpts = {
+    count: c.ri(1, 5), blade: c.choice(['straight', 'curved', 'great', 'rapier'] as BladeKind[]), guard: c.choice(['bar', 'wing', 'round'] as GuardKind[]),
+    gem: c.chance(0.6), stones: c.ri(1, 3), banner: c.chance(0.5), sparks: c.ri(3, 10), bg: c.choice(['sunset', 'night', 'dust'] as Backdrop[]),
   }
-  art += rect(0, 166, 320, 14, darken(p.bg, 0.6))
-  if (detail >= 2) art += times(detail >= 4 ? 6 : 3, (i) => rock(c, 20 + i * (detail >= 4 ? 56 : 120) + wob(), 174, between(fine, 22, 40), between(fine, 8, 16), 0.65))
-  if (detail >= 1) {
-    art += times(detail * 5, () => {
-      const x = between(fine, 40, 280)
-      const y = between(fine, 36, 150)
-      const r = between(fine, 1.5, 3.8)
-      return polygon([[x, y - r], [x + r * 0.5, y], [x, y + r], [x - r * 0.5, y]], lighten(p.accent, between(fine, 0, 0.6)))
-    })
-  }
-  return art
+  c.sig('scene', c.variant)
+  c.sig('count', o.count)
+  c.sig('blade', o.blade)
+  c.sig('guard', o.guard)
+  c.sig('gem', o.gem)
+  c.sig('stones', o.stones)
+  c.sig('banner', o.banner)
+  c.sig('sparks', sigBucket(o.sparks, 2))
+  c.sig('backdrop', o.bg)
+  return scenes[c.variant](c, o)
 }

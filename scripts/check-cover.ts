@@ -67,7 +67,7 @@ const motifIds = Object.keys(meta.motifs)
 assert(motifIds.length === 19 && Object.keys(MOTIFS).length === 19 &&
   motifIds.every((m) => Object.hasOwn(MOTIFS, m) && MOTIFS[m] !== fallbackMotif),
   `MOTIFS 包含 meta.motifs 全部 ${motifIds.length} 種`)
-assert(V2_MOTIFS.size === 10 && [...V2_MOTIFS].every((m) => motifIds.includes(m)), '新框架構圖共 10 種')
+assert(V2_MOTIFS.size === 19 && [...V2_MOTIFS].every((m) => motifIds.includes(m)), '8 場景新框架構圖共 19 種')
 none(specs.filter((s) => !Object.hasOwn(MOTIFS, s.motif)).map((s) => `${s.id}:${s.motif}`),
   `${specs.length} 款都沒有使用 fallback`)
 const unknown = renderCoverSvg({ ...specs[0], id: 'unknown', motif: 'unknown' }, { showTitle: false })
@@ -128,9 +128,8 @@ const stats: string[] = []
 for (const motif of motifIds) {
   const used = specs.filter((s) => s.motif === motif)
   const count = variantCountOf(motif)
-  const v2 = V2_MOTIFS.has(motif)
   const variants = new Set(used.map(variantOf))
-  const need = v2 ? (used.length >= 8 ? 6 : Math.min(used.length, 3)) : count
+  const need = used.length >= 8 ? 6 : Math.min(used.length, 3)
   assert(variants.size >= need, `${motif}：${used.length} 款用到 ${variants.size} 種 variant（需 ≥ ${need}）`)
   const base = { ...specs[0], motif, tier: 'A' as const, id: `v-${motif}` }
   // 固定亂數、只換 variant，確認差異來自 variant 本身
@@ -141,7 +140,6 @@ for (const motif of motifIds) {
     return renderCoverSvg({ ...base, tier }, { showTitle: false }).length
   })
   assert(sizes.every((s, i) => i === 0 || s > sizes[i - 1]), `${motif}：元素隨 tier 遞增（${sizes.join(' < ')}）`)
-  if (!v2) continue
 
   const names = new Set(used.flatMap((s) => Object.keys(sigOf.get(s.id)!)))
   const multi = [...names].filter((k) => new Set(used.map((s) => sigOf.get(s.id)![k])).size > 2)
@@ -189,7 +187,7 @@ for (const motif of motifIds) {
   const counts = Array.from({ length: variantCountOf(motif) }, (_, v) => list.filter((x) => x === v).length)
   console.log(`  ${motif}：${list.length} 款（${counts.join(' / ')}）`)
 }
-console.log('\n前 10 種構圖的 sig 差異統計')
+console.log('\n各 motif 的 sig 差異統計（19 種）')
 stats.forEach((line) => console.log(line))
 clearCoverCache()
 const timed = performance.now()

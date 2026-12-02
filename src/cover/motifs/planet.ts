@@ -1,98 +1,106 @@
+import { sigBucket, skyBg } from '../kit.ts'
 import type { DrawCtx, MotifFn } from '../types.ts'
-import { between, circle, darken, jitter, lighten, line, mix, n, path, polygon, sky, stars, times } from '../util.ts'
+import { circle, darken, ellipse, lighten, line, mix, n, path, polygon, rect, stars, times, xform } from '../util.ts'
 
-function globe(c: DrawCtx, id: string, x: number, y: number, r: number, fill: string, banded: boolean) {
-  const { p, fine, detail, jank } = c
-  const wob = () => jitter(fine, jank ? 9 : 2)
-  let art = circle(x, y, r, fill)
-  if (detail < 1) return art
-  let inner = ''
-  if (banded) {
-    const count = detail + 1
-    inner += times(count, (i) => {
-      const by = y - r * 0.75 + (i * r * 1.5) / count
-      const h = (r * 0.6) / count + 2
-      return path(`M${n(x - r)} ${n(by)}Q${n(x)} ${n(by + r * 0.22 + wob())} ${n(x + r)} ${n(by)}v${n(h)}Q${n(x)} ${n(by + h + r * 0.22 + wob())} ${n(x - r)} ${n(by + h)}z`,
-        i % 2 ? lighten(fill, 0.28) : darken(fill, 0.22))
+interface Opts { r: number; bands: number; rings: number; tilt: number; moons: number; craters: number; nebula: boolean; orbit: boolean }
+type Scene = (c: DrawCtx, o: Opts) => string
+
+// 條紋與陰影以 clipPath 限制在球內；id 帶遊戲前綴，tag 區分同位置的球
+function ball(c: DrawCtx, x: number, y: number, r: number, base: string, bands: number, craters: number, tag = 0): string {
+  const id = `${c.uid}-pl${Math.round(x * 7 + y * 13 + r * 17)}-${tag}`
+  let s = circle(x, y, r, base)
+  if (c.detail >= 1) {
+    s += `<clipPath id="${id}"><circle cx="${n(x)}" cy="${n(y)}" r="${n(r)}"/></clipPath><g clip-path="url(#${id})">`
+    s += times(Math.min(bands, c.detail * 2 + 1), (i) => rect(x - r, y - r + ((i + 0.5) * 2 * r) / Math.max(1, bands) + c.r(-3, 3), 2 * r, ((r * 2) / Math.max(1, bands)) * c.r(0.3, 0.7), i % 2 ? c.p2.c : c.p2.a, `opacity="${n(c.r(0.3, 0.6))}"`))
+    s += times(Math.min(craters, c.detail * 3), () => {
+      const a = c.r(0, 6.28)
+      const d = c.r(0, r * 0.75)
+      return circle(x + Math.cos(a) * d, y + Math.sin(a) * d, c.r(r * 0.06, r * 0.18), darken(base, 0.25), 'opacity=".55"')
     })
-    if (detail >= 3) inner += `<ellipse cx="${n(x + r * 0.28)}" cy="${n(y + r * 0.3)}" rx="${n(r * 0.24)}" ry="${n(r * 0.13)}" fill="${p.accent}"/>`
+    if (c.detail >= 2) s += circle(x + r * 0.55, y + r * 0.2, r, darken(base, 0.55), 'opacity=".38"')
+    s += '</g>'
+    if (c.detail >= 2) s += circle(x - r * 0.3, y - r * 0.3, r * 0.4, lighten(base, 0.4), 'opacity=".18"')
   }
-  inner += circle(x - r * 0.45, y - r * 0.4, r * 1.35, 'none', `stroke="#000" stroke-width="${n(r * 0.6)}" stroke-opacity=".28"`)
-  art += `<defs><clipPath id="${id}"><circle cx="${n(x)}" cy="${n(y)}" r="${n(r)}"/></clipPath></defs><g clip-path="url(#${id})">${inner}</g>`
-  if (detail >= 4) art += circle(x, y, r + 4, 'none', `stroke="${lighten(p.accent, 0.4)}" stroke-width="2" stroke-opacity=".4"`)
-  return art
+  return s
 }
-
-function craters(c: DrawCtx, x: number, y: number, r: number, count: number, fill: string) {
-  return times(count, (i) => {
-    // 黃金角分布，避免坑洞重疊成一團
-    const a = i * 2.4 + c.fine() * 0.5
-    const d = r * 0.78 * Math.sqrt((i + 0.6) / count)
-    const cx = x + Math.cos(a) * d
-    const cy = y + Math.sin(a) * d
-    const s = r * between(c.fine, 0.07, 0.17)
-    return circle(cx, cy, s, darken(fill, 0.28)) +
-      (c.detail >= 3 ? circle(cx + s * 0.18, cy + s * 0.18, s * 0.68, darken(fill, 0.12)) : '')
+const ringAt = (c: DrawCtx, x: number, y: number, r: number, count: number, tilt: number, front: boolean) =>
+  times(Math.min(count, c.detail + 1), (i) => {
+    const rx = r * (1.45 + i * 0.28)
+    const col = i % 2 ? c.p2.a : lighten(c.p.accent, 0.4)
+    return `<g transform="rotate(${n(tilt)} ${n(x)} ${n(y)})">${path(front ? `M${n(x - rx)} ${n(y)}A${n(rx)} ${n(rx * 0.28)} 0 0 0 ${n(x + rx)} ${n(y)}` : `M${n(x - rx)} ${n(y)}A${n(rx)} ${n(rx * 0.28)} 0 0 1 ${n(x + rx)} ${n(y)}`, 'none', `stroke="${col}" stroke-width="${n(3.5 - i * 0.7)}" opacity=".85"`)}</g>`
   })
-}
+const moon = (c: DrawCtx, x: number, y: number, r: number) =>
+  circle(x, y, r, lighten(c.p.mid, 0.5)) + (c.detail >= 2 ? circle(x - r * 0.3, y - r * 0.2, r * 0.3, darken(c.p.mid, 0.1), 'opacity=".5"') : '')
+const space = (c: DrawCtx, o: Opts, dens = 1) =>
+  skyBg(c, darken(c.p.bg, 0.5), c.p.bg) + (c.detail >= 1 ? stars(c.rnd, Math.round((10 + c.detail * 10) * dens), '#fff', 170) : '') +
+  (o.nebula && c.detail >= 2 ? times(3, () => circle(c.r(20, 300), c.r(20, 150), c.r(40, 80), c.choice([c.p2.a, c.p2.b, c.p2.c]), 'opacity=".12"')) : '')
+const orbitLine = (c: DrawCtx, x: number, y: number, rx: number, ry: number, on: boolean) =>
+  on && c.detail >= 1 ? ellipse(x, y, rx, ry, 'none', `stroke="#fff" stroke-width=".8" stroke-dasharray="3 3" opacity=".35"`) : ''
 
-// 後半弧畫在行星前、前半弧畫在行星後，形成環繞感
-function ringed(c: DrawCtx, x: number, y: number, r: number, tilt: number, body: string) {
-  const { p, detail } = c
-  const arcs = (sweep: number) => {
-    const arc = (k: number, color: string, w: number) =>
-      line(`M${n(x - r * k)} ${n(y)}A${n(r * k)} ${n(r * k * 0.24)} 0 0 ${sweep} ${n(x + r * k)} ${n(y)}`, color, w)
-    let a = arc(1.65, p.accent, r * 0.13)
-    if (detail >= 2) a += arc(1.9, lighten(p.accent, 0.5), r * 0.05)
-    if (detail >= 4) a += arc(1.42, mix(p.accent, p.mid, 0.5), r * 0.05)
-    return `<g transform="rotate(${n(tilt)} ${n(x)} ${n(y)})">${a}</g>`
-  }
-  return arcs(1) + body + arcs(0)
-}
+const scenes: Scene[] = [
+  // 0 氣態巨行星加環
+  (c, o) => {
+    const x = c.r(130, 190)
+    const y = c.r(80, 100)
+    return space(c, o) + ringAt(c, x, y, o.r, Math.max(1, o.rings), o.tilt, false) + ball(c, x, y, o.r, c.p.accent, o.bands, 0) + ringAt(c, x, y, o.r, Math.max(1, o.rings), o.tilt, true) +
+      times(Math.min(o.moons, c.detail + 1), (i) => moon(c, c.r(20, 300), c.r(20, 150) + i, c.r(3, 7)))
+  },
+  // 1 岩石行星坑洞
+  (c, o) => space(c, o) + ball(c, c.r(120, 200), c.r(80, 100), o.r * 1.15, mix(c.p.mid, c.p2.a, 0.4), 0, o.craters + 4) + (c.detail >= 3 ? ringAt(c, 160, 90, o.r, o.rings, o.tilt, true) : ''),
+  // 2 雙行星
+  (c, o) => space(c, o) + ball(c, c.r(70, 110), c.r(60, 100), o.r * 1.1, c.p.accent, o.bands, 0) + ball(c, c.r(210, 260), c.r(90, 130), o.r * c.r(0.5, 0.8), c.p2.b, 0, o.craters) +
+    (c.detail >= 2 ? ringAt(c, 240, 110, o.r * 0.6, o.rings, o.tilt, true) : '') + orbitLine(c, 160, 100, 140, 40, o.orbit),
+  // 3 行星與衛星軌道
+  (c, o) => {
+    const x = 160 + c.r(-30, 30)
+    const y = c.r(85, 100)
+    const k = Math.max(1, Math.min(o.moons, c.detail + 1))
+    return space(c, o) + times(k, (i) => orbitLine(c, x, y, o.r * (1.6 + i * 0.5), o.r * (0.5 + i * 0.15), o.orbit || i === 0)) + ball(c, x, y, o.r, c.p.accent, o.bands, o.craters) +
+      times(k, (i) => moon(c, x + Math.cos(i * 2.1 + 1) * o.r * (1.6 + i * 0.5), y + Math.sin(i * 2.1 + 1) * o.r * (0.5 + i * 0.15), c.r(3, 7)))
+  },
+  // 4 地表看行星升起
+  (c, o) => {
+    const x = c.r(100, 220)
+    return space(c, o, 0.6) + ball(c, x, c.r(110, 130), o.r * 1.5, c.p.accent, o.bands, 0) + (c.detail >= 2 ? ringAt(c, x, 120, o.r * 1.5, o.rings, o.tilt, true) : '') +
+      polygon([[-5, 190], [-5, 150], [60, 140], [140, 155], [230, 138], [325, 152], [325, 190]], darken(c.p.mid, 0.55)) + (c.detail >= 2 ? times(Math.min(o.craters, 5), () => ellipse(c.r(20, 300), c.r(160, 180), c.r(8, 20), c.r(2, 4), darken(c.p.bg, 0.5))) : '')
+  },
+  // 5 殖民地圓頂與行星表面
+  (c, o) => {
+    const dx = c.r(110, 200)
+    const dome = path(`M${n(dx - 36)} 150A36 36 0 0 1 ${n(dx + 36)} 150z`, c.p2.c, 'opacity=".55"') + (c.detail >= 1 ? rect(dx - 8, 126, 16, 24, lighten(c.p.accent, 0.3)) : '') +
+      (c.detail >= 3 ? times(3, (i) => rect(dx - 26 + i * 20, 138, 8, 12, c.p2.a)) : '')
+    return space(c, o, 0.8) + ball(c, c.r(40, 90), c.r(36, 56), o.r * 0.6, c.p2.a, o.bands, 0) + polygon([[-5, 190], [-5, 150], [90, 146], [320, 152], [325, 190]], darken(c.p.mid, 0.4)) + dome +
+      (c.detail >= 2 ? times(c.ri(2, 3), () => line(`M${n(c.r(10, 300))} 165h${n(c.r(10, 24))}`, lighten(c.p.mid, 0.2), 2)) : '')
+  },
+  // 6 彗星掠過
+  (c, o) => {
+    const y = c.r(30, 70)
+    const x = c.r(200, 270)
+    const tail = polygon([[x, y - 6], [x, y + 6], [x - c.r(150, 220), y + c.r(50, 90)]], lighten(c.p.accent, 0.5), 'opacity=".3"') + (c.detail >= 2 ? polygon([[x, y - 3], [x, y + 3], [x - c.r(90, 140), y + c.r(30, 60)]], '#fff', 'opacity=".5"') : '')
+    return space(c, o) + ball(c, c.r(60, 120), c.r(110, 140), o.r * 0.9, c.p.accent, o.bands, 0) + tail + circle(x, y, c.r(5, 8), '#fff') + (c.detail >= 3 ? circle(x, y, 14, '#fff', 'opacity=".2"') : '')
+  },
+  // 7 裂開的行星
+  (c, o) => {
+    const x = c.r(130, 190)
+    const y = c.r(80, 100)
+    const half = (side: number) => xform(x + side * c.r(4, 12), y + side * c.r(2, 8), 1, side * c.r(4, 14), ball(c, 0, 0, o.r, mix(c.p.mid, c.p.accent, 0.5), o.bands, o.craters, side > 0 ? 1 : 2))
+    return space(c, o) + circle(x, y, o.r * 1.4, c.p2.a, 'opacity=".12"') + half(-1) + half(1) + line(`M${n(x - o.r * 0.6)} ${n(y - o.r * 0.9)}L${n(x + 4)} ${n(y)}L${n(x - 6)} ${n(y + o.r)}`, '#fff', 2.5, 'opacity=".8"') +
+      (c.detail >= 2 ? times(Math.min(10, o.craters + 4), () => circle(x + c.r(-o.r * 1.6, o.r * 1.6), y + c.r(-o.r * 1.3, o.r * 1.3), c.r(1.5, 4), c.p2.c)) : '')
+  },
+]
 
 export const planet: MotifFn = (c) => {
-  const { p, rnd, fine, detail, variant, jank, uid } = c
-  const wob = () => jitter(fine, jank ? 10 : 1.5)
-  let art = ''
-  if (detail >= 1) art += sky(`${uid}-sky`, darken(p.bg, 0.5), mix(p.bg, p.mid, 0.35))
-  if (detail >= 2) art += stars(fine, detail * 11, '#fff', 175)
-  if (detail >= 3) {
-    const x = between(rnd, 30, 70)
-    art += polygon([[x + 46, 20 + wob()], [x, 44], [x + 2, 48]], lighten(p.accent, 0.45), 'opacity=".5"')
-    art += circle(x, 46, 3.5, '#fff')
-    if (detail >= 4) art += line(`M${n(x + 5)} 47L${n(x + 58)} 30M${n(x - 1)} 40L${n(x + 34)} 14`, '#fff', 0.8, 'opacity=".55"')
+  const o: Opts = {
+    r: c.r(26, 50), bands: c.ri(3, 9), rings: c.ri(0, 3), tilt: c.r(-30, 30), moons: c.ri(0, 4), craters: c.ri(0, 9), nebula: c.chance(0.6), orbit: c.chance(0.6),
   }
-  if (variant === 0) {
-    const x = 160 + jitter(rnd, 26)
-    const r = 52 + jitter(rnd, 6)
-    art += ringed(c, x, 84, r, -16 + jitter(rnd, 7) + wob(), globe(c, `${uid}-p0`, x, 84, r, p.mid, true))
-    if (detail >= 1) art += circle(x > 160 ? 52 : 268, 118 + wob(), 11, lighten(p.mid, 0.45))
-    if (detail >= 3) art += circle(x > 160 ? 49 : 265, 115, 3, darken(p.mid, 0.15))
-  } else if (variant === 1) {
-    const x = 128 + jitter(rnd, 22)
-    const r = 62 + jitter(rnd, 7)
-    const rock = mix(p.mid, p.accent, 0.35)
-    art += globe(c, `${uid}-p0`, x, 90, r, rock, false)
-    art += craters(c, x, 90, r, detail === 0 ? 2 : 2 + detail * 3, rock)
-    if (detail >= 1) {
-      const mx = 258 + jitter(rnd, 14)
-      art += circle(mx, 48, 20, lighten(p.mid, 0.35))
-      if (detail >= 2) art += craters(c, mx, 48, 20, detail, lighten(p.mid, 0.35))
-    }
-    if (detail >= 4) art += times(14, () => circle(between(fine, 200, 310), between(fine, 100, 150), between(fine, 1, 3.2), darken(rock, 0.2)))
-  } else {
-    const x = 108 + jitter(rnd, 18)
-    const sx = 226 + jitter(rnd, 16)
-    art += globe(c, `${uid}-p0`, x, 92, 54, p.mid, true)
-    const small = globe(c, `${uid}-p1`, sx, 54, 28, p.accent, false) +
-      (detail >= 2 ? craters(c, sx, 54, 28, detail + 1, p.accent) : '')
-    art += detail >= 3 ? ringed(c, sx, 54, 28, 22 + wob(), small) : small
-    if (detail >= 1) art += line(`M${n(x + 44)} 52Q${n((x + sx) / 2 + 20)} 18 ${n(sx - 24)} 34`, lighten(p.accent, 0.5), 1.2, 'stroke-dasharray="3 5" opacity=".7"')
-  }
-  if (detail >= 4) art += times(5, () => {
-    const x = between(fine, 20, 300)
-    const y = between(fine, 18, 150)
-    return line(`M${n(x - 5)} ${n(y)}h10M${n(x)} ${n(y - 5)}v10`, lighten(p.accent, 0.6), 1)
-  })
-  return art
+  c.sig('scene', c.variant)
+  c.sig('radius', sigBucket(o.r, 6))
+  c.sig('bands', o.bands)
+  c.sig('rings', o.rings)
+  c.sig('tilt', sigBucket(o.tilt, 15))
+  c.sig('moons', o.moons)
+  c.sig('craters', sigBucket(o.craters, 3))
+  c.sig('nebula', o.nebula)
+  c.sig('orbit', o.orbit)
+  return scenes[c.variant](c, o)
 }

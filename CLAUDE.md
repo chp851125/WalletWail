@@ -79,7 +79,7 @@
 - [x] Step 8：購物車頁、結帳、遊戲庫、願望單頁、退款
 - [x] Step 8b：介面調整（封面不放標題、下一天回首頁、遊戲風格對話框）
 - [x] Step 8c：局長調整與封面差異化（上）：框架強化與前 10 種構圖重做
-- [ ] Step 8d：封面差異化（下）後 9 種構圖重做
+- [x] Step 8d：封面差異化（下）後 9 種構圖重做
 - [ ] Step 9：價格歷史圖與購買比較表
 - [ ] Step 10：統計頁、帳號價值、成就
 - [ ] Step 11：骨折列表、新品專區、到期與結算視窗完整版、RESET 完整版、規則頁完整版
@@ -149,9 +149,9 @@
 ## 封面說明
 - src/cover/：types、util、tiers、title、janky、render、spec（`toCoverSpec`）、motifs/（一檔一構圖、fallback、index 的 `MOTIFS`）。驗證：`npm run check:cover`。
 - 畫布固定 `0 0 320 180`；`renderCoverSvg(spec, { showTitle })` 回傳完整 svg 字串，以 `id:showTitle` 快取（`clearCoverCache`）。禁用圖片、外部字型、filter。
-- DrawCtx：`rnd`（新構圖：各遊戲自己的種子；舊構圖：同系列共用）、`fine`（自己 id，雜點與擾動）、`r(min,max)`、`ri(min,max)`（含兩端）、`chance(p)`、`choice(arr)`（皆用 `rnd`）、`p`、`p2`（`{a,b,c}`，由 `hueShift` 自 palette 衍生：a = accent +35°、b = accent −35°、c = mid +60° 並提亮）、`detail`、`variant`、`jank`、`uid`（漸層 id 前綴）、`w`、`h`、`sig(name, value)`（記錄離散選擇）。
+- DrawCtx：`rnd`（各遊戲自己的種子）、`fine`（自己 id，雜點與擾動）、`r(min,max)`、`ri(min,max)`（含兩端）、`chance(p)`、`choice(arr)`（皆用 `rnd`）、`p`、`p2`（`{a,b,c}`，由 `hueShift` 自 palette 衍生：a = accent +35°、b = accent −35°、c = mid +60° 並提亮）、`detail`、`variant`、`jank`、`uid`（漸層 id 前綴）、`w`、`h`、`sig(name, value)`（記錄離散選擇）。
 - detail 等級：tier E=0（純色底、無裝飾）、D=1、C=2、B=3、A=4（金屬框、角飾、光暈、星點）；構圖元素隨 detail 遞增。
-- variant：新構圖（`V2_MOTIFS`）= floor(rand(seriesSeed, 'variant', VARIANT_SALT) × 8)（0–7，同系列共用場景；`render.ts` 的 salt 是挑過的，改資料後 check:cover 失敗就換 salt）；舊構圖仍為 hash(`cover-variant-3|seriesSeed`) % 3，Step 8d 改完後移除。
+- variant：全部 19 種構圖皆為新框架 = floor(rand(seriesSeed, 'variant', salt) × 8)（0–7，同系列共用場景）；salt 預設 `VARIANT_SALT`，個別構圖可在 `render.ts` 的 `SALT_OVERRIDE` 另挑（目前只有 sword = 53）；資料改了、check:cover 的 variant 種類數失敗就換 salt。
 - 新構圖的 `rnd` 以遊戲自己的 id 播種，因此同系列場景相同、佈局不同；`renderCover(spec, opts)` 回傳 `{ svg, sig, variant }`，`renderCoverSvg` 只回字串。
 - render 最上層另加色罩：以自己的 id 決定是否加（約 70%）、顏色取 p2.a / p2.b / p.mid、透明度 0.06–0.18。
 - 新構圖寫法：一檔一構圖，8 個場景函式放進陣列，以 `scenes[c.variant]` 派發；共用工具在 `src/cover/kit.ts`（`common` 記錄 scene / body / clouds / far 的 sig、`celestial`、`clouds`、`farRidges`、`skyBg`…）；每種至少記錄 6 個 sig，其中 ≥3 個值多於 2 種；detail 0 只畫 2–3 個形狀，元素數量用 detail 限幅（大小上限靠它控制）。
@@ -159,10 +159,12 @@
 - showTitle：Cover 的 size 為 hero 時預設 true，card / thumb 為 false；輪播 hero 傳 false。
 - 大小上限：E 3、D 5、C 9、B 13、A 20 KB（check:cover 以 24 款 × 全 tier 的合成資料加長名稱標題壓測）。
 - 系列徽章是 Cover 疊的 HTML：sequel 顯示系列序號羅馬數字，spinoff 顯示「外傳」。
-- 19 種 motif：新框架（8 場景）= castle、spaceship、forest、city、ocean、robot、dragon、car、farm、skull；舊框架（3 variant，待 Step 8d）= cards、sword、planet、mountain、cat、food、party、ghost、heart。
+- 19 種 motif 皆為新框架（8 場景，`V2_MOTIFS` = 全部）。前 10：castle、spaceship、forest、city、ocean、robot、dragon、car、farm、skull。
+- 後 9 種場景（variant 0–7）：cards＝扇形手牌 / 牌堆與籌碼 / 單張大牌飛出 / 撲克桌俯視 / 牌塔 / 散落飛牌 / 同花順一排 / 牌背特寫；sword＝石中劍 / 雙劍交叉加盾 / 單劍加旗幟 / 劍陣 / 劍與皇冠 / 巨劍斜劈 / 折劍紀念碑 / 劍刃倒影；planet＝氣態巨行星加環 / 岩石行星坑洞 / 雙行星 / 衛星軌道 / 地表看行星升起 / 殖民地圓頂 / 彗星 / 裂開的行星；mountain＝日出群峰 / 夜空雪山 / 暴雪 / 孤山倒影 / 火山 / 營地帳篷 / 雲海 / 峽谷；cat＝貓臉 / 新月貓 / 屋頂望月 / 窗台 / 小貓群 / 毛線球 / 貓眼特寫 / 魚骨；food＝拉麵 / 漢堡 / 蛋糕 / 壽司 / 披薩 / 火鍋 / 冰淇淋 / 便當；party＝氣球束 / 派對帽 / 迪斯可球 / 彩帶紙屑 / 蛋糕蠟燭 / 煙火 / 舞台聚光燈 / 禮物堆；ghost＝單隻 / 幽靈群 / 鬼屋窗框 / 墓園月夜 / 提燈 / 南瓜 / 海上船長 / 圖書館；heart＝單心 / 雙心 / 心形氣球束 / 心形鎖與鑰匙 / 心電圖 / 愛心雨 / 花環 / 破碎與修補。
+- 共用工具另有 `src/cover/props.ts`（`heartP`、`starP`、`sparkleP`、`glowDisc`、`crownP`）；cards、sword 的零件拆在 `motifs/cardParts.ts`、`swordParts.ts`。planet 的條紋以 clipPath 限制，id 帶遊戲前綴。
 - fallback 只給未知 motif 用，畫不含文字的抽象形狀。
 - 隱藏路由 `#/covers`（任何階段可開、不在導覽）：樣本模式、全部遊戲模式、同構圖對照模式（選一種 motif，不分頁列出資料中全部用到它的遊戲，附 id、variant、tier；皆遵守成人向開關）。
-- check:cover 對新構圖另檢查：variant 種類數、sig 欄位數、兩兩 sig 不完全相同且 ≥90% 配對有 ≥3 欄不同、去色與漸層 id 後字串互不相同；系列前後作 variant 相同但字串不同。
+- check:cover 對全部 19 種構圖檢查：variant 種類數、sig 欄位數、兩兩 sig 不完全相同且 ≥90% 配對有 ≥3 欄不同、去色與漸層 id 後字串互不相同；系列前後作 variant 相同但字串不同。
 
 ## 清單頁說明
 - src/store/lists.ts（驗證：`npm run check:lists`）：`cartSummary`、`libraryRows`、`refundedRows`、`wishlistRows`。
