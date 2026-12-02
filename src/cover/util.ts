@@ -31,6 +31,35 @@ export function mix(hexA: string, hexB: string, t: number): string {
   return `#${out.join('')}`
 }
 
+function toHsl(hex: string): [number, number, number] {
+  const [r, g, b] = channels(hex).map((v) => v / 255)
+  const max = Math.max(r, g, b)
+  const min = Math.min(r, g, b)
+  const l = (max + min) / 2
+  const d = max - min
+  if (d === 0) return [0, 0, l]
+  const s = d / (1 - Math.abs(2 * l - 1))
+  const h = max === r ? ((g - b) / d + 6) % 6 : max === g ? (b - r) / d + 2 : (r - g) / d + 4
+  return [h * 60, s, l]
+}
+
+function fromHsl(h: number, s: number, l: number): string {
+  const k = (m: number) => (m + h / 30) % 12
+  const a = s * Math.min(l, 1 - l)
+  const f = (m: number) => l - a * Math.max(-1, Math.min(k(m) - 3, Math.min(9 - k(m), 1)))
+  return '#' + [f(0), f(8), f(4)].map((v) => Math.round(v * 255).toString(16).padStart(2, '0')).join('')
+}
+
+export function hueShift(hex: string, deg: number): string {
+  const [h, s, l] = toHsl(hex)
+  return fromHsl((((h + deg) % 360) + 360) % 360, s, l)
+}
+
+export function saturate(hex: string, k: number): string {
+  const [h, s, l] = toHsl(hex)
+  return fromHsl(h, Math.max(0, Math.min(1, s * k)), l)
+}
+
 export const lighten = (hex: string, t: number) => mix(hex, '#ffffff', t)
 export const darken = (hex: string, t: number) => mix(hex, '#000000', t)
 
@@ -87,3 +116,16 @@ export function ridge(
   points.push([330, 190])
   return polygon(points, fill)
 }
+
+export const ellipse = (cx: number, cy: number, rx: number, ry: number, fill: string, extra = '') =>
+  `<ellipse cx="${n(cx)}" cy="${n(cy)}" rx="${n(rx)}" ry="${n(ry)}" fill="${fill}"${attrs(extra)}/>`
+
+const sc2 = (x: number) => String(Math.round(x * 100) / 100)
+
+// 以 (x, y) 為原點、縮放 s 放置一段局部座標的圖形；flip 為 -1 時左右翻轉
+export const place = (x: number, y: number, s: number, inner: string, flip = 1, extra = '') =>
+  `<g transform="translate(${n(x)} ${n(y)}) scale(${sc2(s * flip)} ${sc2(s)})"${attrs(extra)}>${inner}</g>`
+
+// 平移、旋轉（度）、縮放後放置局部座標圖形
+export const xform = (x: number, y: number, s: number, rot: number, inner: string, extra = '') =>
+  `<g transform="translate(${n(x)} ${n(y)}) rotate(${n(rot)}) scale(${sc2(s)})"${attrs(extra)}>${inner}</g>`

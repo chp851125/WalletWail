@@ -1,5 +1,5 @@
 import { useGame } from '../app/GameContext.tsx'
-import { renderCoverSvg, VARIANTS } from '../cover/render.ts'
+import { renderCoverSvg, variantCountOf } from '../cover/render.ts'
 import type { CoverSpec } from '../cover/types.ts'
 import type { CoverStyle, Tier } from '../data/types.ts'
 
@@ -34,7 +34,7 @@ export function CoverSamples() {
       {Object.entries(meta.motifs).map(([motif, zh], index) => (
         <section key={motif}>
           <h2>
-            {zh}（{motif}）<small className="cover-variants">{VARIANTS} 種 variant</small>
+            {zh}（{motif}）<small className="cover-variants">{variantCountOf(motif)} 種 variant</small>
           </h2>
           {(['normal', 'janky'] as const).map((style) => (
             <div key={style} className="cover-sample-row">

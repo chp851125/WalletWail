@@ -391,17 +391,17 @@
  "runLength": {
   "minDays": 10,
   "presets": [
+   10,
+   20,
    30,
-   90,
-   180,
-   365
+   60
   ],
-  "defaultDays": 90,
+  "default": 30,
   "unlimited": true,
   "extendOptions": [
    10,
-   30,
-   90
+   20,
+   30
   ],
   "guaranteeEventInRun": true,
   "guaranteeLargeEventIfDaysAtLeast": 60

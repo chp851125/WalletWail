@@ -14,8 +14,8 @@ export function SetupScreen() {
   const [mode, setMode] = useState<Mode>('default')
   const [money, setMoney] = useState(String(modes.default.startMoney))
   const [limit, setLimit] = useState(String(modes.limited.defaultCount))
-  const [length, setLength] = useState<Length>(runLength.defaultDays)
-  const [customDays, setCustomDays] = useState(String(runLength.defaultDays))
+  const [length, setLength] = useState<Length>(runLength.default)
+  const [customDays, setCustomDays] = useState(String(runLength.default))
   const [seed, setSeed] = useState('')
   const [seedError, setSeedError] = useState(false)
 
