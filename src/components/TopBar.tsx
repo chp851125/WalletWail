@@ -1,6 +1,6 @@
-import { useEffect } from 'react'
+import { useEffect, useRef } from 'react'
 import { useGame } from '../app/GameContext.tsx'
-import { useRoute, type RouteName } from '../app/router.ts'
+import { navigate, useRoute, type RouteName } from '../app/router.ts'
 import { dayIndex } from '../game/index.ts'
 import { formatDate, formatMoney } from '../lib/format.ts'
 
@@ -41,17 +41,29 @@ export function TopBar() {
   const current = (page: RouteName) => (name === page ? 'page' : undefined)
   const days = state.run?.days
 
+  // 日期會前進才回首頁；只是進入到期狀態則不導向
+  const nextDay = () => {
+    const advances =
+      state.phase === 'playing' && !state.expired && (days == null || dayIndex(state) < days)
+    dispatch({ type: 'NEXT_DAY' })
+    if (!advances) return
+    navigate('#/store')
+    window.scrollTo(0, 0)
+  }
+  const nextDayRef = useRef(nextDay)
+  nextDayRef.current = nextDay
+
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.key !== 'ArrowRight' && e.key !== ' ') return
       if (e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return
       if (e.target instanceof Element && e.target.closest(SHORTCUT_IGNORE)) return
       e.preventDefault()
-      dispatch({ type: 'NEXT_DAY' })
+      nextDayRef.current()
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [dispatch])
+  }, [])
 
   return (
     <header className="topbar">
@@ -70,7 +82,7 @@ export function TopBar() {
           type="button"
           className="primary"
           title={state.expired ? '已到設定天數' : '快捷鍵：→ 或 Space'}
-          onClick={() => dispatch({ type: 'NEXT_DAY' })}
+          onClick={nextDay}
         >
           下一天
         </button>

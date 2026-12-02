@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { DialogProvider } from './app/DialogContext.tsx'
 import { GameProvider, useGame } from './app/GameContext.tsx'
 import { useRoute, type Route, type RouteName } from './app/router.ts'
 import { UiProvider } from './app/UiContext.tsx'
@@ -105,11 +106,13 @@ export default function App() {
 
   if (load.status === 'ready') {
     return (
-      <GameProvider games={load.games} meta={load.meta}>
-        <UiProvider>
-          <Shell />
-        </UiProvider>
-      </GameProvider>
+      <DialogProvider>
+        <GameProvider games={load.games} meta={load.meta}>
+          <UiProvider>
+            <Shell />
+          </UiProvider>
+        </GameProvider>
+      </DialogProvider>
     )
   }
   return (

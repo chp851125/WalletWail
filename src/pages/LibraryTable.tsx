@@ -1,5 +1,5 @@
 import { useGame } from '../app/GameContext.tsx'
-import { useShopActions } from '../app/useShopActions.ts'
+import { useShopActions } from '../app/useShopActions.tsx'
 import { GameCell } from '../components/GameCell.tsx'
 import type { Comparison } from '../game/index.ts'
 import { formatMoney } from '../lib/format.ts'

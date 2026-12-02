@@ -62,6 +62,9 @@
 - 遊戲卡片：只顯示封面、名稱、評價等級、折扣與價格、史低徽章，不顯示標籤。
 - 詳情頁：左側大封面，右側名稱、簡介、評價、標籤、價格區與按鈕；下方分頁「介紹 / 價格歷史 / 同系列」。
 - 快捷鍵：→ 或 Space 前進一天；焦點在輸入框、下拉選單、按鈕、連結時不觸發。
+- 封面不放遊戲名稱（純圖）；標題繪製程式保留但預設關閉，由 `src/cover/config.ts` 的 `COVER_SHOW_TITLE` 控制。
+- 按「下一天」（按鈕與快捷鍵）後自動回到 #/store 並捲到頁面頂端；若該次操作只是進入「到期」狀態（日期沒有前進）則不導向。
+- 專案內不使用 `window.confirm`、`alert`、`prompt`，一律使用 ConfirmDialog（`useConfirm()`，驗證：`npm run check:ui`）。
 - 路由（hash）：#/store、#/browse、#/game/:id、#/bone、#/library、#/wishlist、#/cart、#/stats、#/rules、#/settings、#/settle。
 
 ## 進度清單（模型預設 Sonnet；真的卡關才用 Opus；每步開始前 /clear）
@@ -74,6 +77,7 @@
 - [x] Step 7：SVG 封面（上）框架與前 10 種構圖
 - [x] Step 7b：SVG 封面（下）後 9 種構圖
 - [x] Step 8：購物車頁、結帳、遊戲庫、願望單頁、退款
+- [x] Step 8b：介面調整（封面不放標題、下一天回首頁、遊戲風格對話框）
 - [ ] Step 9：價格歷史圖與購買比較表
 - [ ] Step 10：統計頁、帳號價值、成就
 - [ ] Step 11：骨折列表、新品專區、到期與結算視窗完整版、RESET 完整版、規則頁完整版
@@ -163,7 +167,7 @@
 - vsCurrent / vsLowest ＝ 購買價 − 比較價；正值紅色（買貴）、負值青綠。
 - wishlistRows 只回傳可見列；頁面以願望單總數相減得出隱藏數。
 - Notice：`useUi().showNotice(text, kind)`，4 秒消失，NoticeToast 固定右下角；失敗仍走 ErrorBar。
-- src/app/useShopActions.ts：購物車、願望單、結帳、退款（含 confirm）的共用操作；先以純 reducer 試算，成功才提示。
+- src/app/useShopActions.tsx：購物車、願望單、結帳、退款（含 confirm）的共用操作；先以純 reducer 試算，成功才提示。
 - 元件：GameCell（縮圖加名稱）、StatusBadge（史低狀態）；樣式 src/styles/lists.css。
 - 遊戲庫與願望單的篩選排序為頁面內狀態，離開頁面即重置。
 

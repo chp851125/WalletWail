@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { useConfirm } from '../app/DialogContext.tsx'
 import { useGame } from '../app/GameContext.tsx'
 import { AdultToggle } from '../components/AdultToggle.tsx'
 import { ResetButton } from '../components/ResetButton.tsx'
@@ -6,6 +7,7 @@ import { dayIndex } from '../game/index.ts'
 
 export function SettingsPage() {
   const { state, dispatch } = useGame()
+  const ask = useConfirm()
   const [copied, setCopied] = useState('')
   const { seed, days } = state.run!
 
@@ -17,8 +19,13 @@ export function SettingsPage() {
       setCopied('複製失敗，請手動選取')
     }
   }
-  const settle = () => {
-    if (window.confirm('確定要現在結算？結算後本局就結束了。')) dispatch({ type: 'SETTLE' })
+  const settle = async () => {
+    const ok = await ask({
+      title: '現在結算？',
+      message: '結算後就不能再購買或退款。',
+      confirmText: '結算',
+    })
+    if (ok) dispatch({ type: 'SETTLE' })
   }
 
   return (
