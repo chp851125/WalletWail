@@ -1,27 +1,25 @@
 import { hashString, mulberry32, rand } from '../engine/rng.ts'
 import { applyJanky } from './janky.ts'
 import { fallbackMotif } from './motifs/fallback.ts'
-import { MOTIFS, V2_MOTIFS } from './motifs/index.ts'
+import { MOTIFS } from './motifs/index.ts'
 import { tierLayers } from './tiers.ts'
 import { drawTitle, pickTitleStyle } from './title.ts'
 import type { CoverSpec, DrawCtx, SigValue } from './types.ts'
 import { esc, hueShift, lighten, rect } from './util.ts'
 
 export const V2_VARIANTS = 8
-export const LEGACY_VARIANTS = 3
 
 // 鹽值是挑過的：讓現有資料的每種新構圖都能用到足夠多種 variant
 const VARIANT_SALT = 13
+// 個別構圖的鹽值：資料中 variant 種類不足時另挑，不影響其他構圖
+const SALT_OVERRIDE: Record<string, number> = { sword: 53 }
 
 const seeded = (...keys: string[]) => mulberry32(hashString(keys.join('|')))
 
-export const variantCountOf = (motif: string) => (V2_MOTIFS.has(motif) ? V2_VARIANTS : LEGACY_VARIANTS)
+export const variantCountOf = (_motif: string) => V2_VARIANTS
 
-// 舊構圖的後綴數字是挑過的：讓現有資料的每種 motif 都能用到全部 variant
 export const variantOf = (spec: CoverSpec) =>
-  V2_MOTIFS.has(spec.motif)
-    ? Math.floor(rand(spec.seriesSeed, 'variant', VARIANT_SALT) * V2_VARIANTS)
-    : hashString(`cover-variant-3|${spec.seriesSeed}`) % LEGACY_VARIANTS
+  Math.floor(rand(spec.seriesSeed, 'variant', SALT_OVERRIDE[spec.motif] ?? VARIANT_SALT) * V2_VARIANTS)
 
 export interface CoverResult {
   svg: string
@@ -42,8 +40,7 @@ export function renderCover(spec: CoverSpec, opts: { showTitle: boolean }): Cove
   const fine = seeded('cover-fine', spec.id)
   const tier = tierLayers(spec.tier, spec.palette, uid, seeded('cover-tier', spec.id))
   const p = spec.palette
-  const v2 = V2_MOTIFS.has(spec.motif)
-  const rnd = v2 ? seeded('cover-art-v2', spec.id) : seeded('cover-art', spec.seriesSeed)
+  const rnd = seeded('cover-art-v2', spec.id)
   const sig: Record<string, SigValue> = {}
   const variant = variantOf(spec)
   const ctx: DrawCtx = {
