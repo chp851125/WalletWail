@@ -32,3 +32,7 @@ export function toRoman(value: number): string {
   }
   return out
 }
+
+export function formatMoneyShort(n: number): string {
+  return n.toLocaleString('zh-TW')
+}

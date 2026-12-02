@@ -13,7 +13,7 @@ const NAV: [RouteName, string][] = [
   ['rules', '規則'],
 ]
 
-const SHORTCUT_IGNORE = 'input, textarea, select, button, a, [contenteditable]'
+const SHORTCUT_IGNORE = 'input, textarea, select, button, a, [contenteditable], [data-no-shortcut]'
 
 function Brand() {
   return (
