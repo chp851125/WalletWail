@@ -93,3 +93,32 @@ export function xTicks(from: number, to: number): Tick[] {
   }
   return ticks
 }
+
+// 估算 SVG 文字寬度：全形算 1 個字級，其餘約 0.6
+export function textWidth(text: string, size: number): number {
+  let units = 0
+  for (const ch of text) units += ch.charCodeAt(0) > 0x2e7f ? 1 : 0.6
+  return units * size
+}
+
+export function markAnchor(x: number, labelWidth: number, width: number): 'start' | 'middle' | 'end' {
+  if (x + labelWidth / 2 > width) return 'end'
+  return x - labelWidth / 2 < 0 ? 'start' : 'middle'
+}
+
+export function eventNamesOn(
+  bands: { zh: string; startDay: number; endDay: number }[],
+  day: number,
+): string[] {
+  return bands.filter((b) => day >= b.startDay && day <= b.endDay).map((b) => b.zh)
+}
+
+// 第 1..count 天的刻度，間隔取 1/2/5 × 10^n
+export function dayNumberTicks(count: number, max = 8): number[] {
+  const rough = Math.max(1, count / max)
+  const mag = 10 ** Math.floor(Math.log10(rough))
+  const step = [1, 2, 5, 10].map((m) => m * mag).find((s) => s >= rough) ?? mag * 10
+  const ticks = [1]
+  for (let n = step; n <= count; n += step) if (n > 1) ticks.push(n)
+  return ticks
+}

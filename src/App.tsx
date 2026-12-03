@@ -19,6 +19,7 @@ import { GameDetailPage } from './pages/GameDetailPage.tsx'
 import { Placeholder } from './pages/Placeholder.tsx'
 import { SettingsPage } from './pages/SettingsPage.tsx'
 import { SetupScreen } from './pages/SetupScreen.tsx'
+import { StatsPage } from './pages/StatsPage.tsx'
 import { StorePage } from './pages/StorePage.tsx'
 
 type LoadState =
@@ -28,12 +29,11 @@ type LoadState =
 
 type PlaceholderName = Exclude<
   RouteName,
-  'settings' | 'store' | 'browse' | 'game' | 'covers' | 'cart' | 'library' | 'wishlist'
+  'settings' | 'store' | 'browse' | 'game' | 'covers' | 'cart' | 'library' | 'wishlist' | 'stats'
 >
 
 const PLACEHOLDERS: Record<PlaceholderName, [title: string, step: number]> = {
   bone: ['骨折列表', 11],
-  stats: ['統計', 10],
   rules: ['遊戲規則', 11],
   settle: ['結算', 11],
 }
@@ -46,6 +46,7 @@ function Page({ route }: { route: Route }) {
   if (route.name === 'cart') return <CartPage />
   if (route.name === 'library') return <LibraryPage />
   if (route.name === 'wishlist') return <WishlistPage />
+  if (route.name === 'stats') return <StatsPage />
   if (route.name === 'game') {
     return <GameDetailPage key={route.params.id} id={route.params.id} />
   }

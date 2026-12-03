@@ -81,7 +81,8 @@
 - [x] Step 8c：局長調整與封面差異化（上）：框架強化與前 10 種構圖重做
 - [x] Step 8d：封面差異化（下）後 9 種構圖重做
 - [x] Step 9：價格歷史圖與統計卡片
-- [ ] Step 10：統計頁、帳號價值、成就
+- [x] Step 10a：價格圖小修、統計頁、帳號價值
+- [ ] Step 10b：成就系統
 - [ ] Step 11：骨折列表、新品專區、到期與結算視窗完整版、RESET 完整版、規則頁完整版
 - [ ] Step 12：收尾檢查
 
@@ -187,8 +188,18 @@
 - lastSale：今天之前最近一檔已結束的特賣（正在特賣時取更早一檔）；「剩 N 天」不可算（不偷看未來），特賣中的卡片副標改顯示折扣。
 - `sourceLabel`：weekly 平日特賣、event 節日中文名、flash 每日閃購、guarantee 特賣、none 原價。
 - chartMath：`makeScale`（y 軸 0 到原價 ×1.05）、`nearestIndex`、`stepPath`（階梯線，價格變動才轉折）、`xTicks`（>90 天為每月 1 日，最多 8 個；其餘依天數取 1/2/5/10/15/20/30 天間隔）。
-- 圖表 viewBox 640×210；顏色走 history.css 的 class 搭配 theme.css 變數（新增 `--marker-purchase`）。svg 加 `data-no-shortcut`，TopBar 快捷鍵守衛會略過它，所以 ←、→ 只移動參考線、不會前進一天。
+- 圖表依容器寬度繪製（`useElementWidth`，量不到用 640、最小 320），viewBox 寬×240；圖內標籤用 ChartLabel（半透明底，畫在線條上層）；顏色走 history.css 的 class 搭配 theme.css 變數（新增 `--marker-purchase`）。svg 加 `data-no-shortcut`，TopBar 快捷鍵守衛會略過它，所以 ←、→ 只移動參考線、不會前進一天。
 - 已退款的購買不標在圖上；史低線只在曾經特賣時顯示；歷史少於 2 天顯示「資料還不夠多，過幾天再來看」。
+
+## 統計頁說明
+- src/store/statsPage.ts（驗證：`npm run check:stats`）：`overview`、`accountValueBar`、`spendingSeries`、`distributions`；一律計入全部擁有遊戲，不受成人向開關影響。
+- overview 展開 `stats()` 再加平均折扣、平均花費、每小時成本、最貴 / 最便宜（同價依 id）、refund、unplayedCount。
+- accountValueBar 的 paidPos 夾在 0–1，max = min 時 0.5。
+- spendingSeries 的 bought 含之後退款的購買，cumulative 為淨花費。
+- byRating 只在有「評價不足」的擁有遊戲時多一列；byTag 取前 6，同數量依 meta.tags 順序。
+- 畫面：src/pages/StatsPage、src/components/stats/（AccountValueCard、StatCards、SpendingChart、BarList）；樣式 src/styles/stats.css。
+- 沒有擁有任何遊戲（含全部退款）時只顯示說明與商城連結。
+- 圖表共用 chartMath 的 `makeScale`、`dayNumberTicks`、`textWidth`。
 
 ## 已知資料問題
 （由 npm run validate 的結果記錄於此）
