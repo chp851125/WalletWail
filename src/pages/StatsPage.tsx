@@ -1,4 +1,5 @@
 import { useStoreCtx } from '../app/useStoreCtx.ts'
+import { AchievementsPanel } from '../components/achievements/AchievementsPanel.tsx'
 import { AccountValueCard } from '../components/stats/AccountValueCard.tsx'
 import { BarList, type BarItem } from '../components/stats/BarList.tsx'
 import { SpendingChart } from '../components/stats/SpendingChart.tsx'
@@ -26,6 +27,7 @@ export function StatsPage() {
         <p>
           目前沒有擁有任何遊戲，買了之後這裡才有數字可看。<a href="#/store">前往商城</a>
         </p>
+        <AchievementsPanel />
       </main>
     )
   }
@@ -54,6 +56,7 @@ export function StatsPage() {
           <Group title="標籤前 6 名" items={byTag.map((t) => ({ label: t.zh, value: t.count }))} />
         </div>
       </section>
+      <AchievementsPanel />
     </main>
   )
 }

@@ -406,5 +406,38 @@
   "guaranteeEventInRun": true,
   "guaranteeLargeEventIfDaysAtLeast": 60
  },
- "dailyRecommendCount": 5
+ "dailyRecommendCount": 5,
+ "achievements": {
+  "tierLabels": ["銅", "銀", "金"],
+  "rules": {
+   "burstWindowDays": 7,
+   "deepDiscount": 70,
+   "overwhelmingLevel": "overwhelmingly_positive",
+   "indieGem": { "tiers": ["D", "E"], "minPercent": 85, "belowReviews": 1500 },
+   "partyTags": ["party", "meme"],
+   "flopBelowPercent": 70,
+   "priceDrop": { "days": 3, "ratio": 0.7 }
+  },
+  "routes": [
+   { "id": "collector", "zh": "收藏家", "desc": "同時擁有 {n} 款遊戲", "metric": "peakOwned", "direction": "gte", "thresholds": [5, 10, 20] },
+   { "id": "binge", "zh": "暴買週", "desc": "連續 7 天內買入 {n} 款", "metric": "maxIn7Days", "direction": "gte", "thresholds": [3, 6, 10] },
+   { "id": "acclaimed", "zh": "口碑派", "desc": "擁有 {n} 款壓倒性好評遊戲", "metric": "ownedOverwhelming", "direction": "gte", "thresholds": [3, 6, 10] },
+   { "id": "cp", "zh": "CP 值獵人", "desc": "遊戲庫每小時成本不超過 NT${n}（至少擁有 3 款）", "metric": "costPerHour", "direction": "lte", "thresholds": [30, 20, 10], "minOwned": 3 },
+   { "id": "lowHunter", "zh": "史低獵人", "desc": "以史低價買入 {n} 款", "metric": "lowBuys", "direction": "gte", "thresholds": [2, 5, 10] },
+   { "id": "boneCollector", "zh": "骨折收藏家", "desc": "以 70% 以上折扣買入 {n} 款", "metric": "deepBuys", "direction": "gte", "thresholds": [2, 5, 10] },
+   { "id": "aaaFan", "zh": "3A 信徒", "desc": "擁有 {n} 款 A 級大作", "metric": "ownedTierA", "direction": "gte", "thresholds": [2, 4, 8] },
+   { "id": "indieScout", "zh": "小品伯樂", "desc": "擁有 {n} 款冷門好評小品（D、E 級、好評率 85% 以上、評價數少於 1,500）", "metric": "ownedIndieGems", "direction": "gte", "thresholds": [2, 5, 10] },
+   { "id": "fullPrice", "zh": "盤子", "desc": "以原價買入 {n} 款（錢包哭哭）", "metric": "fullPriceBuys", "direction": "gte", "thresholds": [3, 6, 10], "tierNames": ["盤子見習", "資深盤子", "盤子本盤"] },
+   { "id": "instantRegret", "zh": "剛買就降價", "desc": "買入後 3 天內出現比你買的便宜至少 30% 的價格，累計 {n} 次", "metric": "dropAfterBuy", "direction": "gte", "thresholds": [1, 3, 6] },
+   { "id": "regret", "zh": "後悔藥", "desc": "退款 {n} 次", "metric": "refundCount", "direction": "gte", "thresholds": [1, 3, 6] },
+   { "id": "priceGuard", "zh": "價保大師", "desc": "退款後以更低價買回，累計 {n} 次", "metric": "rebuyCheaper", "direction": "gte", "thresholds": [1, 2, 4] },
+   { "id": "wishPatience", "zh": "願望單耐心", "desc": "從願望單以史低價買入 {n} 款", "metric": "wishLowBuys", "direction": "gte", "thresholds": [1, 3, 6] },
+   { "id": "festival", "zh": "節日採購", "desc": "在節日期間買入 {n} 款", "metric": "festivalBuys", "direction": "gte", "thresholds": [3, 8, 15] },
+   { "id": "partyPeople", "zh": "派對咖", "desc": "擁有 {n} 款派對或搞怪遊戲", "metric": "ownedPartyMeme", "direction": "gte", "thresholds": [3, 6, 12] },
+   { "id": "flopFan", "zh": "雷作愛好者", "desc": "擁有 {n} 款好評率低於 70% 的遊戲", "metric": "ownedFlops", "direction": "gte", "thresholds": [2, 4, 8] },
+   { "id": "budget", "zh": "預算大師", "desc": "結算時餘額不超過起始金額的 {n}%（無限金錢不計）", "metric": "balancePct", "direction": "lte", "thresholds": [10, 3, 0], "unit": "%", "settlementOnly": true },
+   { "id": "gentleman", "zh": "紳士俱樂部", "desc": "擁有 {n} 款成人向遊戲", "metric": "ownedAdult", "direction": "gte", "thresholds": [2, 5, 10] },
+   { "id": "seriesSet", "zh": "系列收藏家", "desc": "買齊 {n} 個系列（系列至少 2 款已發售作品）", "metric": "seriesComplete", "direction": "gte", "thresholds": [1, 2, 3] }
+  ]
+ }
 }

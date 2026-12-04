@@ -1,0 +1,93 @@
+.ach-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.ach-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ach-card {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+  padding: 10px 12px;
+  border-radius: 6px;
+  background: var(--panel-deep);
+}
+
+.ach-card-off {
+  color: var(--text-muted);
+}
+
+.ach-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+}
+
+.ach-medals {
+  display: flex;
+  flex-shrink: 0;
+  gap: 6px;
+}
+
+.ach-medal {
+  width: 16px;
+  height: 16px;
+  border: 2px solid currentColor;
+  border-radius: 50%;
+}
+
+.ach-bronze {
+  color: var(--medal-bronze);
+}
+
+.ach-silver {
+  color: var(--medal-silver);
+}
+
+.ach-gold {
+  color: var(--low-gold);
+}
+
+.ach-earned {
+  background: currentColor;
+}
+
+.ach-card-off .ach-medal {
+  color: var(--text-muted);
+}
+
+.ach-desc,
+.ach-status {
+  margin: 0;
+  font-size: 13px;
+}
+
+.ach-status {
+  color: var(--text-muted);
+}
+
+.ach-track {
+  height: 8px;
+  margin-top: auto;
+  border-radius: 3px;
+  background: var(--panel);
+}
+
+.ach-fill {
+  display: block;
+  height: 100%;
+  border-radius: 3px;
+  background: var(--accent);
+}
