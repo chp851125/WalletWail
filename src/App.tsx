@@ -10,6 +10,7 @@ import { NoticeToast } from './components/NoticeToast.tsx'
 import { SetupTopBar, TopBar } from './components/TopBar.tsx'
 import { loadGames, loadMeta } from './data/loadData.ts'
 import type { Game, Meta } from './data/types.ts'
+import { BonePage } from './pages/BonePage.tsx'
 import { BrowsePage } from './pages/BrowsePage.tsx'
 import { CartPage } from './pages/CartPage.tsx'
 import { LibraryPage } from './pages/LibraryPage.tsx'
@@ -30,11 +31,10 @@ type LoadState =
 
 type PlaceholderName = Exclude<
   RouteName,
-  'settings' | 'store' | 'browse' | 'game' | 'covers' | 'cart' | 'library' | 'wishlist' | 'stats'
+  'settings' | 'store' | 'browse' | 'game' | 'covers' | 'cart' | 'library' | 'wishlist' | 'stats' | 'bone'
 >
 
 const PLACEHOLDERS: Record<PlaceholderName, [title: string, step: number]> = {
-  bone: ['骨折列表', 11],
   rules: ['遊戲規則', 11],
   settle: ['結算', 11],
 }
@@ -48,6 +48,7 @@ function Page({ route }: { route: Route }) {
   if (route.name === 'library') return <LibraryPage />
   if (route.name === 'wishlist') return <WishlistPage />
   if (route.name === 'stats') return <StatsPage />
+  if (route.name === 'bone') return <BonePage />
   if (route.name === 'game') {
     return <GameDetailPage key={route.params.id} id={route.params.id} />
   }

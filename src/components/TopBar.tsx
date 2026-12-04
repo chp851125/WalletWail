@@ -3,6 +3,7 @@ import { useGame } from '../app/GameContext.tsx'
 import { navigate, useRoute, type RouteName } from '../app/router.ts'
 import { dayIndex } from '../game/index.ts'
 import { formatDate, formatMoney } from '../lib/format.ts'
+import { TopBarMenu } from './TopBarMenu.tsx'
 
 const NAV: [RouteName, string][] = [
   ['store', '商城'],
@@ -90,6 +91,7 @@ export function TopBar() {
           購物車（{state.cart.length}）
         </a>
         <a className="settings-link" href="#/settings" aria-current={current('settings')}>設定</a>
+        <TopBarMenu />
       </div>
     </header>
   )
