@@ -2,6 +2,7 @@ import {
   createContext, useCallback, useContext, useEffect, useState,
   type Dispatch, type ReactNode, type SetStateAction,
 } from 'react'
+import { defaultBoneOptions, type BoneOptions } from '../store/bone.ts'
 import { defaultFilters, type BrowseFilters } from '../store/filters.ts'
 import { useGame } from './GameContext.tsx'
 
@@ -17,6 +18,8 @@ const NOTICE_MS = 4000
 interface UiContextValue {
   filters: BrowseFilters
   setFilters: Dispatch<SetStateAction<BrowseFilters>>
+  boneOptions: BoneOptions
+  setBoneOptions: Dispatch<SetStateAction<BoneOptions>>
   notice: Notice | null
   showNotice: (text: string, kind: NoticeKind) => void
 }
@@ -26,6 +29,7 @@ const UiContext = createContext<UiContextValue | null>(null)
 export function UiProvider({ children }: { children: ReactNode }) {
   const { state } = useGame()
   const [filters, setFilters] = useState(defaultFilters)
+  const [boneOptions, setBoneOptions] = useState(defaultBoneOptions)
   const [notice, setNotice] = useState<Notice | null>(null)
   const showNotice = useCallback(
     (text: string, kind: NoticeKind) => setNotice({ text, kind }),
@@ -33,6 +37,9 @@ export function UiProvider({ children }: { children: ReactNode }) {
   )
   // 回到開局畫面（RESET）時清掉篩選條件與提示
   if (state.phase === 'setup' && filters !== defaultFilters) setFilters(defaultFilters)
+  if (state.phase === 'setup' && boneOptions !== defaultBoneOptions) {
+    setBoneOptions(defaultBoneOptions)
+  }
   if (state.phase === 'setup' && notice) setNotice(null)
 
   // 每次都是新物件，連續提示會重新計時
@@ -42,7 +49,7 @@ export function UiProvider({ children }: { children: ReactNode }) {
     return () => window.clearTimeout(timer)
   }, [notice])
 
-  const value = { filters, setFilters, notice, showNotice }
+  const value = { filters, setFilters, boneOptions, setBoneOptions, notice, showNotice }
   return <UiContext.Provider value={value}>{children}</UiContext.Provider>
 }
 

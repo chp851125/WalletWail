@@ -83,7 +83,8 @@
 - [x] Step 9：價格歷史圖與統計卡片
 - [x] Step 10a：價格圖小修、統計頁、帳號價值
 - [x] Step 10b：成就系統
-- [ ] Step 11：骨折列表、新品專區、到期與結算視窗完整版、RESET 完整版、規則頁完整版
+- [x] Step 11a：骨折列表頁、到期視窗、頂欄選單
+- [ ] Step 11b：結算頁（含同種子重玩）、完整規則頁
 - [ ] Step 12：收尾檢查
 
 ## 價格引擎說明
@@ -212,6 +213,14 @@
 - progress：gte 為 值 ÷ 下一階、lte 為 下一階 ÷ 值；金階為 1。desc 的 {n} 換成下一階（金階後用金階門檻）。
 - 畫面：統計頁最下方 components/achievements/；「進行中」= 可評估且未達金階。
 - app/useAchievements.ts（useMemo 快取）、useAchievementToasts.ts（掛在 App 的 Shell）；超過 2 項合併提示，會蓋掉同一動作的結帳或退款提示。
+
+## 骨折頁與到期視窗說明
+- src/store/bone.ts（驗證：`npm run check:bone`）：`boneSections(ctx, opts)` → `{ mega, bone, total }`（分界用 meta.pricing.levels，同值依 id）、`expirySummary(ctx)`（unlockedCount＝各路線階數總和）。
+- 畫面：src/pages/BonePage（#/bone，每區先顯示 24 款）；篩選條件是 UiContext 的 `boneOptions`，回開局畫面時清掉；樣式 src/styles/bone.css（含頂欄選單）。
+- 首頁「新品上架 → 查看全部」會把瀏覽篩選重設為預設值加 sort = newest。
+- 對話框外殼 components/ModalShell（焦點、Esc、Tab 循環）；ConfirmDialog 與 ExpiredDialog 共用。
+- ExpiredBanner 在 expired 由 false 變 true 時自動開 ExpiredDialog，「選擇」可重開；Esc 與「先逛逛」只關閉，點遮罩不關閉。
+- 結算與重置的對話框文字在 app/confirmTexts.ts，操作在 app/useRunActions.ts（設定頁、RESET 鈕、頂欄「更多」選單 TopBarMenu 共用）。
 
 ## 已知資料問題
 （由 npm run validate 的結果記錄於此）

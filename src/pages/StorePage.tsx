@@ -1,9 +1,11 @@
+import { useUi } from '../app/UiContext.tsx'
 import { useStoreCtx } from '../app/useStoreCtx.ts'
 import { Carousel } from '../components/Carousel.tsx'
 import { GameCard } from '../components/GameCard.tsx'
 import { GameGrid } from '../components/GameGrid.tsx'
 import { Section } from '../components/Section.tsx'
 import type { Game } from '../data/types.ts'
+import { defaultFilters } from '../store/filters.ts'
 import {
   bonePicks, dailyPicks, flashToday, heroSlides, newReleases, popular,
 } from '../store/home.ts'
@@ -19,6 +21,8 @@ function GridOrEmpty({ games, empty, showTagline }: {
 
 export function StorePage() {
   const ctx = useStoreCtx()
+  const { setFilters } = useUi()
+  const showNewest = () => setFilters({ ...defaultFilters, sort: 'newest' })
   const flash = flashToday(ctx)
   return (
     <main className="page page-wide">
@@ -39,7 +43,10 @@ export function StorePage() {
       <Section title="骨折列表" link={{ href: '#/bone', label: '查看全部' }}>
         <GridOrEmpty games={bonePicks(ctx)} empty="今天沒有骨折遊戲" />
       </Section>
-      <Section title="新品上架">
+      <Section
+        title="新品上架"
+        link={{ href: '#/browse', label: '查看全部', onClick: showNewest }}
+      >
         <GridOrEmpty games={newReleases(ctx)} empty="最近沒有新品" />
       </Section>
       <Section title="熱門">

@@ -35,9 +35,21 @@
 
 .dialog-actions {
   display: flex;
+  flex-wrap: wrap;
   justify-content: flex-end;
   gap: 10px;
   margin-top: 18px;
+}
+
+.dialog-panel:has(.text-button) {
+  width: min(520px, 100%);
+}
+
+button.text-button {
+  margin-right: auto;
+  border-color: transparent;
+  color: var(--text-muted);
+  text-decoration: underline;
 }
 
 button.danger-solid {
