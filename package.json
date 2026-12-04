@@ -15,7 +15,8 @@
     "check:lists": "tsx scripts/check-lists.ts",
     "check:ui": "tsx scripts/check-ui.ts",
     "check:history": "tsx scripts/check-history.ts",
-    "check:stats": "tsx scripts/check-stats.ts"
+    "check:stats": "tsx scripts/check-stats.ts",
+    "check:achievements": "tsx scripts/check-achievements.ts"
   },
   "dependencies": {
     "react": "^19.3.1",

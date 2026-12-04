@@ -52,6 +52,39 @@ export interface RatingLevel {
   minReviews: number
 }
 
+export type AchievementMetric =
+  | 'peakOwned' | 'maxIn7Days' | 'ownedOverwhelming' | 'costPerHour' | 'lowBuys' | 'deepBuys'
+  | 'ownedTierA' | 'ownedIndieGems' | 'fullPriceBuys' | 'dropAfterBuy' | 'refundCount'
+  | 'rebuyCheaper' | 'wishLowBuys' | 'festivalBuys' | 'ownedPartyMeme' | 'ownedFlops'
+  | 'balancePct' | 'ownedAdult' | 'seriesComplete'
+
+export interface AchievementRoute {
+  id: string
+  zh: string
+  desc: string
+  metric: AchievementMetric
+  direction: 'gte' | 'lte'
+  thresholds: [number, number, number]
+  unit?: string
+  tierNames?: [string, string, string]
+  minOwned?: number
+  settlementOnly?: true
+}
+
+export interface AchievementsConfig {
+  tierLabels: [string, string, string]
+  rules: {
+    burstWindowDays: number
+    deepDiscount: number
+    overwhelmingLevel: string
+    indieGem: { tiers: Tier[]; minPercent: number; belowReviews: number }
+    partyTags: string[]
+    flopBelowPercent: number
+    priceDrop: { days: number; ratio: number }
+  }
+  routes: AchievementRoute[]
+}
+
 export interface Meta {
   version: number
   tags: Record<string, string>
@@ -112,4 +145,5 @@ export interface Meta {
     guaranteeLargeEventIfDaysAtLeast: number
   }
   dailyRecommendCount: number
+  achievements: AchievementsConfig
 }

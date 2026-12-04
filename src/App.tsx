@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { DialogProvider } from './app/DialogContext.tsx'
 import { GameProvider, useGame } from './app/GameContext.tsx'
 import { useRoute, type Route, type RouteName } from './app/router.ts'
+import { useAchievementToasts } from './app/useAchievementToasts.ts'
 import { UiProvider } from './app/UiContext.tsx'
 import { ErrorBar } from './components/ErrorBar.tsx'
 import { ExpiredBanner } from './components/ExpiredBanner.tsx'
@@ -57,6 +58,7 @@ function Page({ route }: { route: Route }) {
 function Shell() {
   const { state } = useGame()
   const route = useRoute()
+  useAchievementToasts()
 
   // 封面圖鑑不依賴遊戲狀態，任何階段都能開
   if (route.name === 'covers' && state.phase !== 'playing') return <CoversPage />

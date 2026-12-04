@@ -82,7 +82,7 @@
 - [x] Step 8d：封面差異化（下）後 9 種構圖重做
 - [x] Step 9：價格歷史圖與統計卡片
 - [x] Step 10a：價格圖小修、統計頁、帳號價值
-- [ ] Step 10b：成就系統
+- [x] Step 10b：成就系統
 - [ ] Step 11：骨折列表、新品專區、到期與結算視窗完整版、RESET 完整版、規則頁完整版
 - [ ] Step 12：收尾檢查
 
@@ -198,8 +198,20 @@
 - spendingSeries 的 bought 含之後退款的購買，cumulative 為淨花費。
 - byRating 只在有「評價不足」的擁有遊戲時多一列；byTag 取前 6，同數量依 meta.tags 順序。
 - 畫面：src/pages/StatsPage、src/components/stats/（AccountValueCard、StatCards、SpendingChart、BarList）；樣式 src/styles/stats.css。
-- 沒有擁有任何遊戲（含全部退款）時只顯示說明與商城連結。
+- 沒有擁有任何遊戲（含全部退款）時只顯示說明、商城連結與成就區。
 - 圖表共用 chartMath 的 `makeScale`、`dayNumberTicks`、`textWidth`。
+
+## 成就說明
+- src/store/achievements.ts（驗證：`npm run check:achievements`）：`tierOf`（0 未達–3 金）、`evaluateAchievements(ctx)`、`diffUnlocked(prev, next)`；一律即時計算、不儲存，不受成人向開關影響。
+- meta.achievements：`tierLabels`、`rules`（計算常數）、`routes`（id、zh、desc、metric、direction、thresholds、unit?、tierNames?、minOwned?、settlementOnly?）。改常數時 desc 內的文字要一起改。
+- 買入類只計未退款的購買；refundCount、rebuyCheaper（退款後同款下一筆購買價較低）才看退款紀錄。
+- peakOwned 取 startDay–today 每日擁有數最大值（退款當天起不計）；maxIn7Days 為任意連續 7 天視窗。
+- dropAfterBuy：購買後第 1–3 天（不超過 today）任一天價格 ≤ 購買價 × 0.7。
+- costPerHour 擁有數 < minOwned 時不可評估；balancePct 只在 ended 且非無限金錢，起始金額 = wallet + 未退款花費。
+- seriesComplete：系列中發售日 ≤ today 的成員 ≥2 款且全部擁有。
+- progress：gte 為 值 ÷ 下一階、lte 為 下一階 ÷ 值；金階為 1。desc 的 {n} 換成下一階（金階後用金階門檻）。
+- 畫面：統計頁最下方 components/achievements/；「進行中」= 可評估且未達金階。
+- app/useAchievements.ts（useMemo 快取）、useAchievementToasts.ts（掛在 App 的 Shell）；超過 2 項合併提示，會蓋掉同一動作的結帳或退款提示。
 
 ## 已知資料問題
 （由 npm run validate 的結果記錄於此）
