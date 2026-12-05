@@ -39,8 +39,11 @@ export function ModePicker(props: Props) {
       min={min}
       max={max}
       value={text}
-      onFocus={() => onMode(value)}
-      onChange={(e) => onText(e.target.value)}
+      // 只在點擊或輸入時切換模式，鍵盤 Tab 經過不改變選擇
+      onChange={(e) => {
+        onMode(value)
+        onText(e.target.value)
+      }}
     />
   )
 

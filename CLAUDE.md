@@ -65,7 +65,7 @@
 - 封面不放遊戲名稱（純圖）；標題繪製程式保留但預設關閉，由 `src/cover/config.ts` 的 `COVER_SHOW_TITLE` 控制。
 - 按「下一天」（按鈕與快捷鍵）後自動回到 #/store 並捲到頁面頂端；若該次操作只是進入「到期」狀態（日期沒有前進）則不導向。
 - 專案內不使用 `window.confirm`、`alert`、`prompt`，一律使用 ConfirmDialog（`useConfirm()`，驗證：`npm run check:ui`）。
-- 路由（hash）：#/store、#/browse、#/game/:id、#/bone、#/library、#/wishlist、#/cart、#/stats、#/rules、#/settings、#/settle。
+- 路由（hash）：#/store、#/browse、#/game/:id、#/bone、#/library、#/wishlist、#/cart、#/stats、#/rules、#/settings、#/settle；未知路徑顯示「找不到這個頁面」。
 
 ## 進度清單（模型預設 Sonnet；真的卡關才用 Opus；每步開始前 /clear）
 - [x] Step 1：專案骨架、TSV 與 meta 載入、資料檢查腳本
@@ -85,156 +85,145 @@
 - [x] Step 10b：成就系統
 - [x] Step 11a：骨折列表頁、到期視窗、頂欄選單
 - [x] Step 11b：結算頁（含同種子重玩）、完整規則頁
-- [ ] Step 12：收尾檢查
+- [x] Step 12：收尾（分頁載入、錯誤處理、無障礙、文件、CI）
 
-## 價格引擎說明
-- 位置 src/engine/；日期一律是自 1970-01-01 起的天數整數（UTC）。驗證：`npm run check:engine`。
-- rng.ts：`hashString`、`mulberry32`、`rand(...keys)`、`makeSeedCode`（唯一可用 Math.random）、`parseSeedCode`。
-- calendar.ts：`toDay`、`fromDay`、`addDays`、`weekIndex`、`eventInstances(from, to, meta)`（回傳有重疊者，endDay 含當天）、`eventsOnDay`。
-- run.ts：`createRunConfig(seed, days|null, meta)` → `{ seed, days, startDay }`。
-- pricing.ts：`createPricer(games, meta, seed, startDay)` → `capOf`、`discountOn`、`drawDiscount`、`flashDealsOn`、`priceOn`、`series`、`lowestUntil`、`isHistoricalLow`、`discountLevel`、`onSale`。
+## 模組地圖
+商城邏輯函式的 ctx = { games, env, state }，今天 = state.today。日期一律是自 1970-01-01 起的天數整數（UTC）。
+
+### src/ 根、app/
+- main.tsx：樣式匯入、ErrorBoundary 包住 App。App.tsx：載入資料（可重試），ready 後掛 Provider 與 Shell。
+- app/Shell.tsx：依 phase 與路由決定畫面、Suspense、頁名；covers / rules / notfound 任何階段可開；playing 時 #/settle 以 redirect 回 store；ended 其餘一律 SettlePage 並導向 #/settle。
+- app/lazyPages.ts：SetupScreen、StorePage 以外的頁面皆 React.lazy。app/RouteEffects.tsx：設 document.title、換頁後捲頂並聚焦 main（首次載入與有對話框時不聚焦），須放在 Suspense 內。app/mainFocus.ts：`focusMain`。
+- app/router.ts：`parseHash`、`useRoute()` → `{ name, params }`、`navigate`、`redirect`、`canGoBack`（history.state.depth，false 時返回 #/store）；空 hash 為 store，未知路徑為 notfound。
+- app/GameContext.tsx：`GameProvider`、`useGame()` → `{ state, dispatch, env, games, gamesById, meta }`（setup 時 env 為 null）。useStoreCtx.ts：開局後取得 ctx。
+- app/UiContext.tsx：`useUi()`：記憶體內的瀏覽篩選與 boneOptions（回開局畫面時清掉）、`showNotice(text, kind)`（4 秒）、`resetUi`。
+- app/useShopActions.tsx：購物車、願望單、結帳、退款（含 confirm）；先以純 reducer 試算，成功才提示。
+- app/useRunActions.ts、confirmTexts.ts：結算與重置（設定頁、RESET 鈕、頂欄「更多」選單共用）。
+- app/DialogContext.tsx：`DialogProvider`、`useConfirm`。useAchievements.ts（useMemo 快取）、useAchievementToasts.ts（掛在 Shell；超過 2 項合併提示，會蓋掉同一動作的結帳或退款提示）。
+- app/useElementWidth.ts、useReducedMotion.ts（`useReducedMotion`、`prefersReducedMotion`）。
+
+### data/、engine/、lib/
+- data/：loadData（`loadMeta`、`loadGames`）、table（`decodeBytes`、`parseTable`）、normalize（`splitTags`、`toIsoDate`、`toGame`）、rating（`getRatingLevel`、`ratingRank`）、types。
+- engine/rng.ts：`hashString`、`mulberry32`、`rand(...keys)`、`makeSeedCode`（唯一可用 Math.random）、`parseSeedCode`。
+- engine/calendar.ts：`toDay`、`fromDay`、`addDays`、`weekIndex`、`eventInstances(from, to, meta)`（回傳有重疊者，endDay 含當天）、`eventsOnDay`。
+- engine/run.ts：`createRunConfig(seed, days|null, meta)` → `{ seed, days, startDay }`。
+- engine/pricing.ts：`createPricer(games, meta, seed, startDay)` → `capOf`、`discountOn`、`drawDiscount`、`flashDealsOn`、`priceOn`、`series`、`lowestUntil`、`isHistoricalLow`、`discountLevel`、`onSale`。
+- lib/：format（`formatMoney`、`formatMoneyShort`、`formatMD`、`formatDate`、`formatDiscount`、`toRoman`、`VERDICT_TEXT`）、rulesFacts（`rulesFacts(meta)`）、clipboard（`copyText`）。
+
+### game/（純函式，由 index.ts 匯出）
+- reducer.ts：`createInitialState`、`gameReducer(state, action, env)`；shop.ts：購物動作；env.ts：`getEnv(state, games, meta)`（以 seed + startDay 快取）；types.ts、errors.ts。
+- selectors.ts：`ownedPurchases`、`ownedIds`、`isOwned`、`dayIndex`、`daysLeft`、`slotsLeft`、`cartLines`、`cartTotal`、`comparisonOf`、`stats`、`settlement`。
+
+### store/（商城邏輯，純函式）
+- visibility：`isAdult`、`isVisible`、`visibleGames`、`compareId`。
+- home：`heroSlides`、`flashToday`、`dailyPicks`、`bonePicks`、`newReleases`、`popular`、`activeEvents`。
+- filters：`defaultFilters`、`matchesQuery`、`queryGames`。series：`seriesRoot`、`seriesMembers`。detail：`lowStatus`、`ownershipInfo`、`relationLabel`。
+- lists：`cartSummary`、`libraryRows`、`refundedRows`、`wishlistRows`。
+- history：`historyOf`、`salePeriods`、`sourceLabel`、`priceStats`、`eventBands`、`purchaseMarks`。chartMath：`makeScale`、`niceTicks`、`nearestIndex`、`stepPath`、`xTicks`、`dayNumberTicks`、`textWidth`、`markAnchor`、`eventNamesOn`。
+- statsPage：`overview`、`accountValueBar`、`spendingSeries`、`distributions`。achievements：`tierOf`、`evaluateAchievements`、`diffUnlocked`。
+- bone：`defaultBoneOptions`、`boneSections`、`expirySummary`。settle：`modeLabel`、`settleView`、`replayConfig`、`shareText`。
+
+### pages/、components/、styles/
+- pages/：一頁一檔；SetupScreen（ModePicker、LengthPicker）、StorePage、BrowsePage（每頁 24 款，FilterPanel）、GameDetailPage（GameInfo、PurchaseArea）、BonePage（每區先顯示 24 款）、LibraryPage（LibraryFilters、LibraryTable）、WishlistPage、CartPage、StatsPage、SettlePage、RulesPage、SettingsPage、CoversPage（CoverSamples、CoverGallery、CoverCompare）、LoadScreen、NotFoundPage。
+- components/：TopBar（含快捷鍵；`SimpleTopBar` 供開局與結算）、TopBarMenu、SkipLink、ErrorBoundary、ErrorBar、ExpiredBanner、ExpiredDialog、ModalShell（焦點、Esc、Tab 循環）、ConfirmDialog、NoticeToast、ResetButton、AdultToggle（開局與設定共用）。
+- components/：Cover（外框與系列徽章，繪圖由 lazy 的 CoverArt 載入）、Carousel（6 秒；滑鼠移入、焦點在內、減少動態時暫停）、GameCard、GameGrid、GameCell、Section、RatingBadge、PriceTag、PricePanel、OwnershipPanel、SeriesTab、StatusBadge。
+- components/ 子目錄：priceHistory/、stats/、achievements/、rules/、settle/。
+- styles/：theme.css（色彩變數）、app.css（版面、焦點框、跳到內容、減少動態），其餘依頁面分檔。
+
+### cover/
+- types、util、tiers、title、janky、render（`renderCover`、`renderCoverSvg`）、spec（`toCoverSpec`）、config（`COVER_SHOW_TITLE`）、kit、props（`heartP`、`starP`、`sparkleP`、`glowDisc`、`crownP`）。
+- motifs/：一檔一構圖（零件另拆 cardParts、swordParts、castleParts）、fallback、index（`MOTIFS`、`V2_MOTIFS`）。
+
+## 指令清單
+- `npm run dev` / `build` / `preview`。
+- `npm run check:all`：validate 加全部 check:*（scripts/check-all.ts 依 package.json 自動收集）。
+- 單項：`validate`、`check:engine`、`check:game`、`check:store`、`check:cover`、`check:lists`、`check:ui`、`check:history`、`check:stats`、`check:achievements`、`check:bone`、`check:settle`、`check:contrast`。
+- CI：.github/workflows/ci.yml（PR → main）；deploy.yml（push main 部署）。
+
+## 實作規則
+
+### 價格引擎
 - 起始日：從 2026 全年候選日抽；有局長時只留局內含節日者，≥ `guaranteeLargeEventIfDaysAtLeast` 天還須含 large 節日；無候選則用全部。
-- 週特賣長 3–7 天、位置在該週內隨機；節日整檔折扣固定。
-- 折扣皆為 5 的倍數；同日多來源取最大折扣（同值優先序：節日、閃購、週特賣、保證）。
+- 週特賣長 3–7 天、位置在該週內隨機；節日整檔折扣固定。折扣皆為 5 的倍數；同日多來源取最大折扣（同值優先序：節日、閃購、週特賣、保證）。
 - A/B 級 cap 至少 60；預歷史另有一檔 7 天保證特賣（可用區間為空則略過）。event_only 的 A/B 改為挑一個完整落在預歷史內、結束日 ≥ 發售日 + `noDiscountDays` 的節日，整檔強制參與（節日有 themeTags 時遊戲須至少含其一；沒有候選則略過）。
-- 前作加成：僅 entryType = sequel；續作發售日起 `sequelBoost.days` 天內，前作週特賣機率乘倍率（上限 1）。
+- 前作加成僅 entryType = sequel；續作發售日起 `sequelBoost.days` 天內，前作週特賣機率乘倍率（上限 1）。
 - 發售後 `noDiscountDays` 天內（含發售日起算）不打折；`lowestUntil` 未發售回傳 null，同價取最早日。
-- 級距、週特賣與保證特賣天數、骨折門檻、閃購權重、起始日範圍等常數已搬進 meta.pricing。
+- 級距、特賣天數、骨折門檻、閃購權重、起始日範圍等常數在 meta.pricing。
 
-## 遊戲狀態說明
-- 位置 src/game/（對外由 index.ts 匯出）；純函式。驗證：`npm run check:game`。
-- State：phase（setup / playing / ended）、run（seed, days, startDay, mode, limitCount?, startMoney, initialDays）、today、expired、settledDay?、wallet（null = 無限）、cart、wishlist、purchases（含已退款）、played、settings.showAdult、lastError。
-- `gameReducer(state, action, env)`：setup 時 env 傳 `{ meta }`，之後傳 `getEnv(state, games, meta)`（以 seed + startDay 快取）。
-- 動作：START_RUN、NEXT_DAY、EXTEND_RUN、SETTLE、ADD_TO_CART、REMOVE_FROM_CART、CLEAR_CART、CHECKOUT、REFUND、WISHLIST_ADD、WISHLIST_REMOVE、MARK_PLAYED、UNMARK_PLAYED、SET_SHOW_ADULT、RESET、CLEAR_ERROR（任何 phase，只清 lastError）。
-- 錯誤碼：INVALID_PHASE、NO_ENV、INVALID_SEED、INVALID_DAYS、INVALID_MONEY、INVALID_LIMIT、RUN_EXPIRED、NOT_EXPIRED、INVALID_EXTEND、INVALID_ITEM、ALREADY_OWNED、ALREADY_IN_CART、NOT_IN_CART、EMPTY_CART、OVER_LIMIT、INSUFFICIENT_FUNDS、NOT_OWNED、REFUND_USED、REFUND_EXPIRED、ALREADY_IN_WISHLIST、NOT_IN_WISHLIST。
-- 購物車不鎖價，結帳用當天價格，全有或全無。
-- 退款：購買當天為第 0 天，第 0 到第 3 天可退，同款只能一次；退款後可再買。
-- 退款不計入統計，只計 refundCount / refundAmount。
-- 最後一天仍可購買（按下一天才進 expired，today 不變）。
-- RESET 保留 settings；買下自動移出願望單。
+### 遊戲狀態
+- State：phase（setup / playing / ended）、run（seed, days, startDay, mode, limitCount?, startMoney, initialDays）、today、expired、settledDay?、wallet（null = 無限）、cart、wishlist、purchases（含已退款）、played、settings.showAdult、lastError。setup 時 env 傳 `{ meta }`。
+- 動作：START_RUN、NEXT_DAY、EXTEND_RUN、SETTLE、ADD_TO_CART、REMOVE_FROM_CART、CLEAR_CART、CHECKOUT、REFUND、WISHLIST_ADD、WISHLIST_REMOVE、MARK_PLAYED、UNMARK_PLAYED、SET_SHOW_ADULT、RESET、CLEAR_ERROR（任何 phase）。錯誤碼見 game/types.ts。
+- 購物車不鎖價，結帳用當天價格，全有或全無。購買當天為第 0 天，第 0–3 天可退，同款一次；退款後可再買；退款只計 refundCount / refundAmount。
+- 最後一天仍可購買（按下一天才進 expired，today 不變）。RESET 保留 settings；買下自動移出願望單。
 - stats 的 savedPct 為 0–100，lowHitRate / unplayedRatio 為 0–1；daysLeft 不含今天；lowestBefore 含購買當天價格。
+- run.startMoney 為開局金額（無限為 null）；run.initialDays 為開局局長，EXTEND_RUN 不改，同種子重玩用它。
+- 重玩＝先 `resetUi()`，再依序 dispatch RESET 與 START_RUN。
 
-## 應用骨架說明
-- src/App.tsx：載入資料與錯誤畫面；`Shell` 依 phase 與路由決定畫面。
-- src/app/router.ts：`parseHash`、`useRoute()` → `{ name, params }`、`navigate(path)`；未知路徑回 store。
-- src/app/GameContext.tsx：`GameProvider`、`useGame()` → `{ state, dispatch, env, games, gamesById, meta }`（setup 時 env 為 null）。
-- src/components/：TopBar（含快捷鍵）、ErrorBar、ExpiredBanner、ResetButton。
-- src/components/AdultToggle：開局畫面與設定頁共用。
-- src/pages/：SetupScreen（含 ModePicker、LengthPicker）、SettingsPage、SettlePage、RulesPage。
-- 預設局長在 meta.runLength.default。
-- src/lib/format.ts：`formatMoney`、`formatMD`、`formatDate`、`formatDiscount`。
-- src/styles/：theme.css（色彩變數）、app.css（版面與元件）。
-
-## 商城說明
-- 邏輯在 src/store/（純函式），ctx = { games, env, state }，今天 = state.today。驗證：`npm run check:store`。
-- visibility.ts：`isAdult`、`isVisible`、`visibleGames`（已發售且通過成人向過濾）、`compareId`。
-- home.ts：`heroSlides`、`flashToday`、`dailyPicks`、`bonePicks`、`newReleases`、`popular`、`activeEvents`。
-- filters.ts：`BrowseFilters`、`defaultFilters`、`SortKey`、`StoreItem`、`queryGames`；series.ts：`seriesRoot`（回傳 id）、`seriesMembers`。
-- heroSlides：折扣大→小、tier、id；不足 3 款時用熱門補到 3 款。
-- dailyPicks：排除已擁有，評價 ≥85 / ≥70 / 其餘權重 3 / 2 / 1；同天固定，但當天買下推薦中的遊戲會重抽。
+### 商城與清單
+- heroSlides：折扣大→小、tier、id；不足 3 款用熱門補。dailyPicks：排除已擁有，評價 ≥85 / ≥70 / 其餘權重 3 / 2 / 1；同天固定，但當天買下推薦中的遊戲會重抽。
 - bonePicks：折扣大→小、現價低→高；newReleases 看 meta.newRelease.showcaseDays。
 - 排序同值以 id 為次序；rating 依好評百分比，評價不足排最後；minRating 啟用時排除評價不足。
-- 史低只在卡片顯示時計算；lowOnly 篩選才對候選全部計算。
-- src/app/UiContext.tsx：記憶體內的瀏覽篩選條件（回開局畫面時清掉）；useStoreCtx.ts：開局後取得 ctx。
-- 元件：Cover（SVG 封面，見封面說明）、RatingBadge、PriceTag、GameCard、GameGrid、Carousel（6 秒，滑鼠移入或焦點在內暫停）、Section。
-- 頁面：StorePage、BrowsePage（每頁 24 款）＋ FilterPanel；成人向關閉時隱藏成人向標籤。樣式在 src/styles/store.css 與 browse.css。
+- 史低只在卡片顯示時計算；lowOnly 篩選才對候選全部計算。成人向關閉時隱藏成人向標籤、同系列與前作連結。
+- 首頁「新品上架 → 查看全部」把瀏覽篩選重設為預設值加 sort = newest。
+- 詳情頁依序判斷：找不到 id → 成人向隱藏 → 尚未發售 → 完整內容。
+- lowStatus（限已發售）：low = isHistoricalLow；near = 特賣中且現價 ≤ 史低 × meta.pricing.nearLowRatio；其餘 none（史低折扣 0 顯示「尚無特賣紀錄」，否則「非史低」）。
+- 退款資訊：daysLeft = windowDays − 持有天數；「同款只能退款一次」優先於「已超過退款期限」。
+- 購物車不套用成人向過濾；cartSummary 的 lines 帶完整 lowStatus，slotsLeft 扣掉擁有與購物車（可為負），issues 判斷同 CHECKOUT。
+- libraryRows 的 ownedCount、unplayedCount、spent 含被隱藏的成人向、不受篩選影響；標籤篩選需全部符合。wishlistRows 只回可見列，頁面以總數相減得隱藏數。
+- 遊戲庫排序：購買價高到低、評價好到差、名稱 zh-Hant、vsCurrent 與 vsLowest 大到小，同值依 id。vsCurrent / vsLowest ＝ 購買價 − 比較價；正值紅色、負值青綠。
+- 遊戲庫與願望單的篩選排序為頁面內狀態，離開即重置。成功提示走 NoticeToast（右下角），失敗走 ErrorBar。
 
-## 詳情頁說明
-- src/store/detail.ts：`lowStatus`（限已發售）、`ownershipInfo`（未擁有回傳 null）、`relationLabel`。
-- lowStatus：low = isHistoricalLow；near = 特賣中且現價 ≤ 史低 × meta.pricing.nearLowRatio；其餘 none。
-- none 的徽章：史低折扣為 0（從未特賣）顯示「尚無特賣紀錄」，否則「非史低」。
-- 退款資訊：daysLeft = windowDays − 持有天數；同時符合時「同款只能退款一次」優先於「已超過退款期限」。
-- 詳情頁依序判斷：找不到 id → 成人向隱藏 → 尚未發售 → 完整內容。成人向關閉時同系列與前作連結也不顯示成人向作品。
-- src/pages/：GameDetailPage、GameInfo、PurchaseArea；src/components/：PricePanel、OwnershipPanel、SeriesTab；樣式 src/styles/detail.css。
-- router.ts 的 `canGoBack()` 以 history.state.depth 判斷站內是否有上一頁，沒有則回 #/store。
+### 價格歷史與統計
+- `historyOf(ctx, id, 'all' | 90 | 30)`：起點 = max(發售日, startDay − preHistoryDays)，90/30 再取 max(起點, today − N + 1)；未發售日不含。
+- salePeriods：折扣 > 0 的連續日合成一檔（取最大折扣的來源）；priceStats 一律用全部歷史。lastSale 為今天之前最近一檔已結束的特賣；不偷看未來，特賣中卡片副標改顯示折扣。
+- sourceLabel：weekly 平日特賣、event 節日中文名、flash 每日閃購、guarantee 特賣、none 原價。
+- 圖表：y 軸 0 到原價 ×1.05，階梯線；xTicks >90 天為每月 1 日（最多 8 個），其餘依天數取 1/2/5/10/15/20/30 天間隔。寬度依容器（預設 640、最小 320）、viewBox 寬×240；標籤用 ChartLabel；svg 加 `data-no-shortcut`。已退款不標記；史低線只在曾特賣時顯示；歷史少於 2 天顯示「資料還不夠多，過幾天再來看」。
+- 統計一律計入全部擁有遊戲，不受成人向開關影響。overview 展開 `stats()` 加平均折扣、平均花費、每小時成本、最貴 / 最便宜（同價依 id）、refund、unplayedCount。accountValueBar 的 paidPos 夾在 0–1（max = min 時 0.5）。spendingSeries 的 bought 含之後退款者，cumulative 為淨花費。byRating 只在有「評價不足」時多一列；byTag 取前 6（同數依 meta.tags 順序）。沒有擁有任何遊戲時只顯示說明、商城連結與成就區。
+
+### 成就
+- 顯示在統計頁最下方。即時計算、不儲存，不受成人向開關影響。meta.achievements：tierLabels、rules、routes（id、zh、desc、metric、direction、thresholds、unit?、tierNames?、minOwned?、settlementOnly?）；改常數時 desc 內文字要一起改。
+- 買入類只計未退款購買；refundCount、rebuyCheaper（退款後同款下一筆購買價較低）才看退款紀錄。peakOwned 取 startDay–today 每日擁有數最大值（退款當天起不計）；maxIn7Days 為任意連續 7 天。
+- dropAfterBuy：購買後第 1–3 天（不超過 today）任一天價格 ≤ 購買價 × 0.7。costPerHour 擁有數 < minOwned 不評估；balancePct 只在 ended 且非無限金錢，起始金額 = wallet + 未退款花費。seriesComplete：系列已發售成員 ≥2 且全部擁有。
+- progress：gte 為值 ÷ 下一階、lte 為下一階 ÷ 值，金階 1；desc 的 {n} 換成下一階（金階後用金階門檻）。「進行中」= 可評估且未達金階。
+
+### 骨折、到期、結算、規則
+- boneSections → `{ mega, bone, total }`（分界 meta.pricing.levels）；expirySummary 的 unlockedCount＝各路線階數總和。
+- ExpiredBanner 在 expired 由 false 變 true 時開 ExpiredDialog，「選擇」可重開；Esc 與「先逛逛」只關閉，點遮罩不關。
+- 結算一律計入全部購買，不套成人向過濾。
+- 規則頁數字一律來自 rulesFacts；目錄用 scrollIntoView，不用 hash 錨點。
+- useEffect 內呼叫 `window.scrollTo` 要用大括號（回傳 Promise 會讓 React 當掉）。
+
+### 無障礙與打包
+- 有相鄰文字名稱的 Cover（card / thumb）設 aria-hidden；hero 保留 SVG 的 role="img" 與名稱。
+- 焦點框用全域 `:focus-visible`（3px、offset 2px）；在 overflow 容器內的控制項需留 5px 或改負 offset。
+- 危險色分兩個變數：--danger（文字與框線）、--danger-solid（白字底色）。
+- vendor chunk 只含 react、react-dom、scheduler；封面繪圖程式保持在 lazy chunk（初始 JS gzip 目標 ≤ 90 kB），開局畫面與商城首頁的相依不要靜態匯入 cover/render。
 
 ## 封面說明
-- src/cover/：types、util、tiers、title、janky、render、spec（`toCoverSpec`）、motifs/（一檔一構圖、fallback、index 的 `MOTIFS`）。驗證：`npm run check:cover`。
-- 畫布固定 `0 0 320 180`；`renderCoverSvg(spec, { showTitle })` 回傳完整 svg 字串，以 `id:showTitle` 快取（`clearCoverCache`）。禁用圖片、外部字型、filter。
-- DrawCtx：`rnd`（各遊戲自己的種子）、`fine`（自己 id，雜點與擾動）、`r(min,max)`、`ri(min,max)`（含兩端）、`chance(p)`、`choice(arr)`（皆用 `rnd`）、`p`、`p2`（`{a,b,c}`，由 `hueShift` 自 palette 衍生：a = accent +35°、b = accent −35°、c = mid +60° 並提亮）、`detail`、`variant`、`jank`、`uid`（漸層 id 前綴）、`w`、`h`、`sig(name, value)`（記錄離散選擇）。
-- detail 等級：tier E=0（純色底、無裝飾）、D=1、C=2、B=3、A=4（金屬框、角飾、光暈、星點）；構圖元素隨 detail 遞增。
-- variant：全部 19 種構圖皆為新框架 = floor(rand(seriesSeed, 'variant', salt) × 8)（0–7，同系列共用場景）；salt 預設 `VARIANT_SALT`，個別構圖可在 `render.ts` 的 `SALT_OVERRIDE` 另挑（目前只有 sword = 53）；資料改了、check:cover 的 variant 種類數失敗就換 salt。
-- 新構圖的 `rnd` 以遊戲自己的 id 播種，因此同系列場景相同、佈局不同；`renderCover(spec, opts)` 回傳 `{ svg, sig, variant }`，`renderCoverSvg` 只回字串。
-- render 最上層另加色罩：以自己的 id 決定是否加（約 70%）、顏色取 p2.a / p2.b / p.mid、透明度 0.06–0.18。
-- 新構圖寫法：一檔一構圖，8 個場景函式放進陣列，以 `scenes[c.variant]` 派發；共用工具在 `src/cover/kit.ts`（`common` 記錄 scene / body / clouds / far 的 sig、`celestial`、`clouds`、`farRidges`、`skyBg`…）；每種至少記錄 6 個 sig，其中 ≥3 個值多於 2 種；detail 0 只畫 2–3 個形狀，元素數量用 detail 限幅（大小上限靠它控制）。
-- 標題風格依 tags 優先序：gothic、wild、elegant、serif、mono、impact、block、round、其餘 sans；位於下方約三分之一，超過 10 全形字寬分兩行。
-- showTitle：Cover 的 size 為 hero 時預設 true，card / thumb 為 false；輪播 hero 傳 false。
-- 大小上限：E 3、D 5、C 9、B 13、A 20 KB（check:cover 以 24 款 × 全 tier 的合成資料加長名稱標題壓測）。
-- 系列徽章是 Cover 疊的 HTML：sequel 顯示系列序號羅馬數字，spinoff 顯示「外傳」。
-- 19 種 motif 皆為新框架（8 場景，`V2_MOTIFS` = 全部）。前 10：castle、spaceship、forest、city、ocean、robot、dragon、car、farm、skull。
-- 後 9 種場景（variant 0–7）：cards＝扇形手牌 / 牌堆與籌碼 / 單張大牌飛出 / 撲克桌俯視 / 牌塔 / 散落飛牌 / 同花順一排 / 牌背特寫；sword＝石中劍 / 雙劍交叉加盾 / 單劍加旗幟 / 劍陣 / 劍與皇冠 / 巨劍斜劈 / 折劍紀念碑 / 劍刃倒影；planet＝氣態巨行星加環 / 岩石行星坑洞 / 雙行星 / 衛星軌道 / 地表看行星升起 / 殖民地圓頂 / 彗星 / 裂開的行星；mountain＝日出群峰 / 夜空雪山 / 暴雪 / 孤山倒影 / 火山 / 營地帳篷 / 雲海 / 峽谷；cat＝貓臉 / 新月貓 / 屋頂望月 / 窗台 / 小貓群 / 毛線球 / 貓眼特寫 / 魚骨；food＝拉麵 / 漢堡 / 蛋糕 / 壽司 / 披薩 / 火鍋 / 冰淇淋 / 便當；party＝氣球束 / 派對帽 / 迪斯可球 / 彩帶紙屑 / 蛋糕蠟燭 / 煙火 / 舞台聚光燈 / 禮物堆；ghost＝單隻 / 幽靈群 / 鬼屋窗框 / 墓園月夜 / 提燈 / 南瓜 / 海上船長 / 圖書館；heart＝單心 / 雙心 / 心形氣球束 / 心形鎖與鑰匙 / 心電圖 / 愛心雨 / 花環 / 破碎與修補。
-- 共用工具另有 `src/cover/props.ts`（`heartP`、`starP`、`sparkleP`、`glowDisc`、`crownP`）；cards、sword 的零件拆在 `motifs/cardParts.ts`、`swordParts.ts`。planet 的條紋以 clipPath 限制，id 帶遊戲前綴。
-- fallback 只給未知 motif 用，畫不含文字的抽象形狀。
-- 隱藏路由 `#/covers`（任何階段可開、不在導覽）：樣本模式、全部遊戲模式、同構圖對照模式（選一種 motif，不分頁列出資料中全部用到它的遊戲，附 id、variant、tier；皆遵守成人向開關）。
-- check:cover 對全部 19 種構圖檢查：variant 種類數、sig 欄位數、兩兩 sig 不完全相同且 ≥90% 配對有 ≥3 欄不同、去色與漸層 id 後字串互不相同；系列前後作 variant 相同但字串不同。
+- 畫布固定 `0 0 320 180`；renderCoverSvg 回完整 svg，以 `id:showTitle` 快取（`clearCoverCache`）；`renderCover` 回 `{ svg, sig, variant }`。禁用圖片、外部字型、filter。
+- DrawCtx：`rnd`（遊戲自己的種子）、`fine`（雜點與擾動）、`r`、`ri`（含兩端）、`chance`、`choice`、`p`、`p2`（`{a,b,c}`＝accent ±35°、mid +60° 提亮）、`detail`、`variant`、`jank`、`uid`、`w`、`h`、`sig(name, value)`。
+- detail：E=0（純色底、無裝飾、只畫 2–3 形狀）到 A=4（金屬框、角飾、光暈、星點）；元素數量用 detail 限幅。
+- variant = floor(rand(seriesSeed, 'variant', salt) × 8)，同系列共用場景；salt 預設 `VARIANT_SALT`，`SALT_OVERRIDE` 目前只有 sword = 53；check:cover 的 variant 種類數失敗就換 salt。
+- render 最上層約 70% 加色罩（p2.a / p2.b / p.mid，透明度 0.06–0.18）。
+- 構圖寫法：8 個場景函式放陣列，`scenes[c.variant]` 派發；kit.ts 的 `common`、`celestial`、`clouds`、`farRidges`、`skyBg`；至少 6 個 sig 且 ≥3 個值多於 2 種。
+- 標題風格依 tags 優先序 gothic、wild、elegant、serif、mono、impact、block、round、sans；位於下方約三分之一，超過 10 全形字寬分兩行。showTitle 預設為 `COVER_SHOW_TITLE`（關）。
+- 大小上限：E 3、D 5、C 9、B 13、A 20 KB。系列徽章是 HTML：sequel 顯示羅馬數字、spinoff「外傳」。
+- 場景（variant 0–7）：cards＝扇形手牌 / 牌堆與籌碼 / 單張大牌飛出 / 撲克桌俯視 / 牌塔 / 散落飛牌 / 同花順一排 / 牌背特寫；sword＝石中劍 / 雙劍交叉加盾 / 單劍加旗幟 / 劍陣 / 劍與皇冠 / 巨劍斜劈 / 折劍紀念碑 / 劍刃倒影；planet＝氣態巨行星加環 / 岩石行星坑洞 / 雙行星 / 衛星軌道 / 地表看行星升起 / 殖民地圓頂 / 彗星 / 裂開的行星（條紋用 clipPath，id 帶遊戲前綴）；mountain＝日出群峰 / 夜空雪山 / 暴雪 / 孤山倒影 / 火山 / 營地帳篷 / 雲海 / 峽谷；cat＝貓臉 / 新月貓 / 屋頂望月 / 窗台 / 小貓群 / 毛線球 / 貓眼特寫 / 魚骨；food＝拉麵 / 漢堡 / 蛋糕 / 壽司 / 披薩 / 火鍋 / 冰淇淋 / 便當；party＝氣球束 / 派對帽 / 迪斯可球 / 彩帶紙屑 / 蛋糕蠟燭 / 煙火 / 舞台聚光燈 / 禮物堆；ghost＝單隻 / 幽靈群 / 鬼屋窗框 / 墓園月夜 / 提燈 / 南瓜 / 海上船長 / 圖書館；heart＝單心 / 雙心 / 心形氣球束 / 心形鎖與鑰匙 / 心電圖 / 愛心雨 / 花環 / 破碎與修補。其餘 castle、spaceship、forest、city、ocean、robot、dragon、car、farm、skull。
+- fallback 只給未知 motif（不含文字的抽象形狀）。
+- 隱藏路由 `#/covers`（任何階段、不在導覽）：樣本、全部遊戲、同構圖對照（不分頁，附 id、variant、tier）；遵守成人向開關。
+- check:cover 檢查全部 19 種：variant 種類數、sig 欄位數、兩兩 sig 不全同且 ≥90% 配對 ≥3 欄不同、去色與漸層 id 後字串互異；系列前後作 variant 同但字串不同。
 
-## 清單頁說明
-- src/store/lists.ts（驗證：`npm run check:lists`）：`cartSummary`、`libraryRows`、`refundedRows`、`wishlistRows`。
-- cartSummary：lines 的 lowStatus 為 `lowStatus()` 完整回傳；slotsLeft 扣掉擁有與購物車，可為負；issues 判斷同 CHECKOUT。
-- 購物車不套用成人向過濾（結帳內容必須看得到）。
-- libraryRows 的 ownedCount、unplayedCount、spent 含被隱藏的成人向、不受篩選影響；標籤篩選需全部符合。
-- 遊戲庫排序：購買價高到低、評價好到差、名稱 zh-Hant、vsCurrent 與 vsLowest 大到小（買貴最多在前），同值依 id。
-- vsCurrent / vsLowest ＝ 購買價 − 比較價；正值紅色（買貴）、負值青綠。
-- wishlistRows 只回傳可見列；頁面以願望單總數相減得出隱藏數。
-- Notice：`useUi().showNotice(text, kind)`，4 秒消失，NoticeToast 固定右下角；失敗仍走 ErrorBar。
-- src/app/useShopActions.tsx：購物車、願望單、結帳、退款（含 confirm）的共用操作；先以純 reducer 試算，成功才提示。
-- 元件：GameCell（縮圖加名稱）、StatusBadge（史低狀態）；樣式 src/styles/lists.css。
-- 遊戲庫與願望單的篩選排序為頁面內狀態，離開頁面即重置。
-
-
-## 價格歷史說明
-- 邏輯 src/store/history.ts、chartMath.ts（純函式，參數同商城 `ctx`）；元件 src/components/priceHistory/（PriceHistoryTab、PriceChart、PriceStatsCards）；樣式 src/styles/history.css。驗證：`npm run check:history`。
-- `historyOf(ctx, id, 'all' | 90 | 30)`：起點 = max(發售日, startDay − preHistoryDays)，90/30 再取 max(起點, today − N + 1)，終點 today；未發售日不含。
-- `salePeriods`：折扣 > 0 的連續日合成一檔（檔內取最大折扣的來源）；`priceStats` 一律用全部歷史，與圖表範圍無關。
-- lastSale：今天之前最近一檔已結束的特賣（正在特賣時取更早一檔）；「剩 N 天」不可算（不偷看未來），特賣中的卡片副標改顯示折扣。
-- `sourceLabel`：weekly 平日特賣、event 節日中文名、flash 每日閃購、guarantee 特賣、none 原價。
-- chartMath：`makeScale`（y 軸 0 到原價 ×1.05）、`nearestIndex`、`stepPath`（階梯線，價格變動才轉折）、`xTicks`（>90 天為每月 1 日，最多 8 個；其餘依天數取 1/2/5/10/15/20/30 天間隔）。
-- 圖表依容器寬度繪製（`useElementWidth`，量不到用 640、最小 320），viewBox 寬×240；圖內標籤用 ChartLabel（半透明底，畫在線條上層）；顏色走 history.css 的 class 搭配 theme.css 變數（新增 `--marker-purchase`）。svg 加 `data-no-shortcut`，TopBar 快捷鍵守衛會略過它，所以 ←、→ 只移動參考線、不會前進一天。
-- 已退款的購買不標在圖上；史低線只在曾經特賣時顯示；歷史少於 2 天顯示「資料還不夠多，過幾天再來看」。
-
-## 統計頁說明
-- src/store/statsPage.ts（驗證：`npm run check:stats`）：`overview`、`accountValueBar`、`spendingSeries`、`distributions`；一律計入全部擁有遊戲，不受成人向開關影響。
-- overview 展開 `stats()` 再加平均折扣、平均花費、每小時成本、最貴 / 最便宜（同價依 id）、refund、unplayedCount。
-- accountValueBar 的 paidPos 夾在 0–1，max = min 時 0.5。
-- spendingSeries 的 bought 含之後退款的購買，cumulative 為淨花費。
-- byRating 只在有「評價不足」的擁有遊戲時多一列；byTag 取前 6，同數量依 meta.tags 順序。
-- 畫面：src/pages/StatsPage、src/components/stats/（AccountValueCard、OverviewCards、SpendingChart、BarList）；樣式 src/styles/stats.css。
-- 沒有擁有任何遊戲（含全部退款）時只顯示說明、商城連結與成就區。
-- 圖表共用 chartMath 的 `makeScale`、`dayNumberTicks`、`textWidth`。
-
-## 成就說明
-- src/store/achievements.ts（驗證：`npm run check:achievements`）：`tierOf`（0 未達–3 金）、`evaluateAchievements(ctx)`、`diffUnlocked(prev, next)`；一律即時計算、不儲存，不受成人向開關影響。
-- meta.achievements：`tierLabels`、`rules`（計算常數）、`routes`（id、zh、desc、metric、direction、thresholds、unit?、tierNames?、minOwned?、settlementOnly?）。改常數時 desc 內的文字要一起改。
-- 買入類只計未退款的購買；refundCount、rebuyCheaper（退款後同款下一筆購買價較低）才看退款紀錄。
-- peakOwned 取 startDay–today 每日擁有數最大值（退款當天起不計）；maxIn7Days 為任意連續 7 天視窗。
-- dropAfterBuy：購買後第 1–3 天（不超過 today）任一天價格 ≤ 購買價 × 0.7。
-- costPerHour 擁有數 < minOwned 時不可評估；balancePct 只在 ended 且非無限金錢，起始金額 = wallet + 未退款花費。
-- seriesComplete：系列中發售日 ≤ today 的成員 ≥2 款且全部擁有。
-- progress：gte 為 值 ÷ 下一階、lte 為 下一階 ÷ 值；金階為 1。desc 的 {n} 換成下一階（金階後用金階門檻）。
-- 畫面：統計頁最下方 components/achievements/；「進行中」= 可評估且未達金階。
-- app/useAchievements.ts（useMemo 快取）、useAchievementToasts.ts（掛在 App 的 Shell）；超過 2 項合併提示，會蓋掉同一動作的結帳或退款提示。
-
-## 骨折頁與到期視窗說明
-- src/store/bone.ts（驗證：`npm run check:bone`）：`boneSections(ctx, opts)` → `{ mega, bone, total }`（分界用 meta.pricing.levels，同值依 id）、`expirySummary(ctx)`（unlockedCount＝各路線階數總和）。
-- 畫面：src/pages/BonePage（#/bone，每區先顯示 24 款）；篩選條件是 UiContext 的 `boneOptions`，回開局畫面時清掉；樣式 src/styles/bone.css（含頂欄選單）。
-- 首頁「新品上架 → 查看全部」會把瀏覽篩選重設為預設值加 sort = newest。
-- 對話框外殼 components/ModalShell（焦點、Esc、Tab 循環）；ConfirmDialog 與 ExpiredDialog 共用。
-- ExpiredBanner 在 expired 由 false 變 true 時自動開 ExpiredDialog，「選擇」可重開；Esc 與「先逛逛」只關閉，點遮罩不關閉。
-- 結算與重置的對話框文字在 app/confirmTexts.ts，操作在 app/useRunActions.ts（設定頁、RESET 鈕、頂欄「更多」選單 TopBarMenu 共用）。
-
-## 結算頁與規則頁說明
-- src/store/settle.ts（驗證：`npm run check:settle`）：`modeLabel`、`settleView`、`replayConfig`（可直接 dispatch 的 START_RUN）、`shareText`；一律計入全部購買，不套用成人向過濾。
-- run.startMoney：開局金額（無限金錢為 null）；run.initialDays：開局選的局長，EXTEND_RUN 不改；同種子重玩用它，才會得到相同起始日。
-- 重玩＝先 `useUi().resetUi()`，再依序 dispatch RESET 與 START_RUN。
-- ended 時除 #/rules（與 #/covers）外一律顯示 SettlePage；進入 ended 時導向 #/settle；playing 時 #/settle 以 `redirect()` 回 store。
-- 畫面：src/pages/SettlePage、RulesPage；src/components/settle/、rules/；樣式 src/styles/settle.css。開局與結算的頂欄是 `SimpleTopBar`。
-- 規則頁數字一律來自 src/lib/rulesFacts.ts 的 `rulesFacts(meta)`；目錄用 scrollIntoView，不用 hash 錨點。
-- useEffect 內呼叫 `window.scrollTo` 要用大括號（新版瀏覽器回傳 Promise，直接回傳會讓 React 當掉）。
+## 維護指南
+- 新增遊戲：public/data/games.tsv 加一列 → `npm run validate`。
+- 調整參數：只改 public/data/meta.json（型別在 src/data/types.ts；特賣相關欄位見 README）→ `npm run check:all`。
+- 新增成就：meta.achievements.routes 加一條；若是新指標，改 src/data/types.ts 的 `AchievementMetric`、src/store/achievements.ts 的計算（常數放 meta.achievements.rules）、scripts/check-achievements.ts。
+- 新增封面構圖：src/cover/motifs/ 新增一檔、motifs/index.ts 註冊、meta.motifs 加中文名；視需要改 render.ts 的 `SALT_OVERRIDE`、本檔場景清單 → `npm run check:cover`。
+- 新增頁面：router.ts 的 PAGES、Shell.tsx 的 TITLES 與 PAGES、lazyPages.ts。
+- 改主題色：theme.css → `npm run check:contrast`。
 
 ## 已知資料問題
-（由 npm run validate 的結果記錄於此）
-- Step 1 結果：300 筆，0 ERROR，22 WARN（未知 tag 彙總、部分 description 過短、部分 tagline 無中文、3 筆欄位前後空白、300 筆日期非 ISO）。
-- 未知 tag（載入時丟棄）主要是與 motif 同名者：ocean、robot、food、cat、spaceship 等。
+- 2026-12-05 `npm run validate`：300 筆，0 ERROR，22 WARN；tier A 29 / B 38 / C 56 / D 70 / E 107；一般 202 / meme 55 / adult 43。
+- WARN 內容：未知 tag 彙總（多與 motif 同名：ocean、robot、food、cat、spaceship 等，載入時丟棄）、部分 description 長度不符、部分 tagline 無中文、3 筆欄位前後空白、300 筆日期非 ISO。
 
 ## 未來擴充（目前不做）
 - 組合包 Bundle：會讓購買價、單款退款、史低判定變複雜。

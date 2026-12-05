@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { useReducedMotion } from '../app/useReducedMotion.ts'
 import { useStoreCtx } from '../app/useStoreCtx.ts'
 import type { Game } from '../data/types.ts'
 import { activeEvents } from '../store/home.ts'
@@ -12,9 +13,10 @@ export function Carousel({ games }: { games: Game[] }) {
   const [index, setIndex] = useState(0)
   const [hovered, setHovered] = useState(false)
   const [focused, setFocused] = useState(false)
+  const reducedMotion = useReducedMotion()
   const count = games.length
   const current = count > 0 ? index % count : 0
-  const paused = hovered || focused
+  const paused = hovered || focused || reducedMotion
 
   useEffect(() => {
     if (paused || count < 2) return

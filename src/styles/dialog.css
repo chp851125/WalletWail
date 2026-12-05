@@ -54,6 +54,6 @@ button.text-button {
 
 button.danger-solid {
   border-color: var(--danger);
-  background: var(--danger);
+  background: var(--danger-solid);
   color: #fff;
 }

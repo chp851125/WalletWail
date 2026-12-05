@@ -75,11 +75,6 @@
   user-select: none;
 }
 
-.ph-chart svg:focus-visible {
-  outline: 2px solid var(--accent);
-  outline-offset: 2px;
-}
-
 .ph-grid {
   stroke: var(--panel);
   stroke-width: 1;

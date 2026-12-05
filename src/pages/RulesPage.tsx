@@ -1,5 +1,6 @@
 import { useEffect } from 'react'
 import { useGame } from '../app/GameContext.tsx'
+import { prefersReducedMotion } from '../app/useReducedMotion.ts'
 import { PriceSection } from '../components/rules/PriceSection.tsx'
 import {
   AchievementSection, BuySection, EndSection, ListSection, StatsSection,
@@ -30,7 +31,8 @@ const BACK: Record<Phase, [href: string, label: string] | null> = {
 function jump(id: string) {
   const heading = document.getElementById(headingId(id))
   heading?.focus({ preventScroll: true })
-  heading?.closest('section')?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+  const behavior = prefersReducedMotion() ? 'auto' : 'smooth'
+  heading?.closest('section')?.scrollIntoView({ behavior, block: 'start' })
 }
 
 export function RulesPage() {

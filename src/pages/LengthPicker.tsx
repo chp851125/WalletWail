@@ -33,8 +33,11 @@ export function LengthPicker({ length, onLength, customDays, onCustomDays, runLe
           aria-label="自訂天數"
           min={runLength.minDays}
           value={customDays}
-          onFocus={() => onLength('custom')}
-          onChange={(e) => onCustomDays(e.target.value)}
+          onClick={() => onLength('custom')}
+          onChange={(e) => {
+            onLength('custom')
+            onCustomDays(e.target.value)
+          }}
         />
         <span className="muted">最少 {runLength.minDays} 天</span>
         {runLength.unlimited && choice('unlimited', '無上限')}

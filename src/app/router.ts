@@ -2,7 +2,7 @@ import { useMemo, useSyncExternalStore } from 'react'
 
 const PAGES = [
   'store', 'browse', 'game', 'bone', 'library', 'wishlist',
-  'cart', 'stats', 'rules', 'settings', 'settle', 'covers',
+  'cart', 'stats', 'rules', 'settings', 'settle', 'covers', 'notfound',
 ] as const
 
 export type RouteName = (typeof PAGES)[number]
@@ -12,7 +12,8 @@ export interface Route {
   params: Record<string, string>
 }
 
-const FALLBACK: Route = { name: 'store', params: {} }
+const HOME: Route = { name: 'store', params: {} }
+const NOT_FOUND: Route = { name: 'notfound', params: {} }
 
 function decode(text: string): string {
   try {
@@ -24,8 +25,9 @@ function decode(text: string): string {
 
 export function parseHash(hash: string): Route {
   const [first, ...rest] = hash.replace(/^#\/?/, '').split('/').filter(Boolean)
+  if (!first) return HOME
   const name = PAGES.find((page) => page === first)
-  if (!name || rest.length !== (name === 'game' ? 1 : 0)) return FALLBACK
+  if (!name || rest.length !== (name === 'game' ? 1 : 0)) return NOT_FOUND
   return { name, params: name === 'game' ? { id: decode(rest[0]) } : {} }
 }
 
@@ -38,6 +40,9 @@ export function useRoute(): Route {
   const hash = useSyncExternalStore(subscribe, () => window.location.hash)
   return useMemo(() => parseHash(hash), [hash])
 }
+
+// 換頁一律回頂端，不讓瀏覽器還原捲動位置
+window.history.scrollRestoration = 'manual'
 
 // history.state.depth 記錄站內深度，避免「返回」離開本站
 let depth: number = window.history.state?.depth ?? 0
