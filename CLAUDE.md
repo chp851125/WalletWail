@@ -84,7 +84,7 @@
 - [x] Step 10a：價格圖小修、統計頁、帳號價值
 - [x] Step 10b：成就系統
 - [x] Step 11a：骨折列表頁、到期視窗、頂欄選單
-- [ ] Step 11b：結算頁（含同種子重玩）、完整規則頁
+- [x] Step 11b：結算頁（含同種子重玩）、完整規則頁
 - [ ] Step 12：收尾檢查
 
 ## 價格引擎說明
@@ -103,7 +103,7 @@
 
 ## 遊戲狀態說明
 - 位置 src/game/（對外由 index.ts 匯出）；純函式。驗證：`npm run check:game`。
-- State：phase（setup / playing / ended）、run（seed, days, startDay, mode, limitCount?）、today、expired、settledDay?、wallet（null = 無限）、cart、wishlist、purchases（含已退款）、played、settings.showAdult、lastError。
+- State：phase（setup / playing / ended）、run（seed, days, startDay, mode, limitCount?, startMoney, initialDays）、today、expired、settledDay?、wallet（null = 無限）、cart、wishlist、purchases（含已退款）、played、settings.showAdult、lastError。
 - `gameReducer(state, action, env)`：setup 時 env 傳 `{ meta }`，之後傳 `getEnv(state, games, meta)`（以 seed + startDay 快取）。
 - 動作：START_RUN、NEXT_DAY、EXTEND_RUN、SETTLE、ADD_TO_CART、REMOVE_FROM_CART、CLEAR_CART、CHECKOUT、REFUND、WISHLIST_ADD、WISHLIST_REMOVE、MARK_PLAYED、UNMARK_PLAYED、SET_SHOW_ADULT、RESET、CLEAR_ERROR（任何 phase，只清 lastError）。
 - 錯誤碼：INVALID_PHASE、NO_ENV、INVALID_SEED、INVALID_DAYS、INVALID_MONEY、INVALID_LIMIT、RUN_EXPIRED、NOT_EXPIRED、INVALID_EXTEND、INVALID_ITEM、ALREADY_OWNED、ALREADY_IN_CART、NOT_IN_CART、EMPTY_CART、OVER_LIMIT、INSUFFICIENT_FUNDS、NOT_OWNED、REFUND_USED、REFUND_EXPIRED、ALREADY_IN_WISHLIST、NOT_IN_WISHLIST。
@@ -120,7 +120,7 @@
 - src/app/GameContext.tsx：`GameProvider`、`useGame()` → `{ state, dispatch, env, games, gamesById, meta }`（setup 時 env 為 null）。
 - src/components/：TopBar（含快捷鍵）、ErrorBar、ExpiredBanner、ResetButton。
 - src/components/AdultToggle：開局畫面與設定頁共用。
-- src/pages/：SetupScreen（含 ModePicker、LengthPicker）、SettingsPage、EndedScreen、Placeholder（`title`、`step`）。
+- src/pages/：SetupScreen（含 ModePicker、LengthPicker）、SettingsPage、SettlePage、RulesPage。
 - 預設局長在 meta.runLength.default。
 - src/lib/format.ts：`formatMoney`、`formatMD`、`formatDate`、`formatDiscount`。
 - src/styles/：theme.css（色彩變數）、app.css（版面與元件）。
@@ -198,7 +198,7 @@
 - accountValueBar 的 paidPos 夾在 0–1，max = min 時 0.5。
 - spendingSeries 的 bought 含之後退款的購買，cumulative 為淨花費。
 - byRating 只在有「評價不足」的擁有遊戲時多一列；byTag 取前 6，同數量依 meta.tags 順序。
-- 畫面：src/pages/StatsPage、src/components/stats/（AccountValueCard、StatCards、SpendingChart、BarList）；樣式 src/styles/stats.css。
+- 畫面：src/pages/StatsPage、src/components/stats/（AccountValueCard、OverviewCards、SpendingChart、BarList）；樣式 src/styles/stats.css。
 - 沒有擁有任何遊戲（含全部退款）時只顯示說明、商城連結與成就區。
 - 圖表共用 chartMath 的 `makeScale`、`dayNumberTicks`、`textWidth`。
 
@@ -221,6 +221,15 @@
 - 對話框外殼 components/ModalShell（焦點、Esc、Tab 循環）；ConfirmDialog 與 ExpiredDialog 共用。
 - ExpiredBanner 在 expired 由 false 變 true 時自動開 ExpiredDialog，「選擇」可重開；Esc 與「先逛逛」只關閉，點遮罩不關閉。
 - 結算與重置的對話框文字在 app/confirmTexts.ts，操作在 app/useRunActions.ts（設定頁、RESET 鈕、頂欄「更多」選單 TopBarMenu 共用）。
+
+## 結算頁與規則頁說明
+- src/store/settle.ts（驗證：`npm run check:settle`）：`modeLabel`、`settleView`、`replayConfig`（可直接 dispatch 的 START_RUN）、`shareText`；一律計入全部購買，不套用成人向過濾。
+- run.startMoney：開局金額（無限金錢為 null）；run.initialDays：開局選的局長，EXTEND_RUN 不改；同種子重玩用它，才會得到相同起始日。
+- 重玩＝先 `useUi().resetUi()`，再依序 dispatch RESET 與 START_RUN。
+- ended 時除 #/rules（與 #/covers）外一律顯示 SettlePage；進入 ended 時導向 #/settle；playing 時 #/settle 以 `redirect()` 回 store。
+- 畫面：src/pages/SettlePage、RulesPage；src/components/settle/、rules/；樣式 src/styles/settle.css。開局與結算的頂欄是 `SimpleTopBar`。
+- 規則頁數字一律來自 src/lib/rulesFacts.ts 的 `rulesFacts(meta)`；目錄用 scrollIntoView，不用 hash 錨點。
+- useEffect 內呼叫 `window.scrollTo` 要用大括號（新版瀏覽器回傳 Promise，直接回傳會讓 React 當掉）。
 
 ## 已知資料問題
 （由 npm run validate 的結果記錄於此）

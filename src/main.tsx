@@ -13,6 +13,7 @@ import './styles/covers.css'
 import './styles/lists.css'
 import './styles/dialog.css'
 import './styles/bone.css'
+import './styles/settle.css'
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

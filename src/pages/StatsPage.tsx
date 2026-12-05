@@ -2,8 +2,8 @@ import { useStoreCtx } from '../app/useStoreCtx.ts'
 import { AchievementsPanel } from '../components/achievements/AchievementsPanel.tsx'
 import { AccountValueCard } from '../components/stats/AccountValueCard.tsx'
 import { BarList, type BarItem } from '../components/stats/BarList.tsx'
+import { OverviewCards } from '../components/stats/OverviewCards.tsx'
 import { SpendingChart } from '../components/stats/SpendingChart.tsx'
-import { StatCards } from '../components/stats/StatCards.tsx'
 import { formatMoney } from '../lib/format.ts'
 import { accountValueBar, distributions, overview, spendingSeries } from '../store/statsPage.ts'
 
@@ -37,7 +37,7 @@ export function StatsPage() {
     <main className="page">
       <h1>統計</h1>
       <AccountValueCard bar={accountValueBar(ctx)} info={info} />
-      <StatCards info={info} />
+      <OverviewCards info={info} />
       <section className="panel">
         <h2>花費走勢</h2>
         <SpendingChart series={spendingSeries(ctx)} />

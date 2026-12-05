@@ -24,6 +24,10 @@ export interface Run {
   startDay: number
   mode: Mode
   limitCount?: number
+  // 無限金錢為 null
+  startMoney: number | null
+  // 開局選的局長；延長不改它，同種子重玩靠它算回同一個起始日
+  initialDays: number | null
 }
 
 export interface Purchase {

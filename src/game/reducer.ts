@@ -53,7 +53,12 @@ function startRun(state: State, action: Extract<Action, { type: 'START_RUN' }>, 
   const { startDay } = createRunConfig(seed, days, meta)
   return succeed(createInitialState(), {
     phase: 'playing',
-    run: { seed, days, startDay, mode, ...(limitCount !== undefined && { limitCount }) },
+    run: {
+      seed, days, startDay, mode,
+      startMoney: wallet,
+      initialDays: days,
+      ...(limitCount !== undefined && { limitCount }),
+    },
     today: startDay,
     wallet,
     settings: state.settings,

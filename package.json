@@ -17,7 +17,8 @@
     "check:history": "tsx scripts/check-history.ts",
     "check:stats": "tsx scripts/check-stats.ts",
     "check:achievements": "tsx scripts/check-achievements.ts",
-    "check:bone": "tsx scripts/check-bone.ts"
+    "check:bone": "tsx scripts/check-bone.ts",
+    "check:settle": "tsx scripts/check-settle.ts"
   },
   "dependencies": {
     "react": "^19.3.1",

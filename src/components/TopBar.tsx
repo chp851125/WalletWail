@@ -24,7 +24,8 @@ function Brand() {
   )
 }
 
-export function SetupTopBar() {
+// 開局畫面與結算頁用：只有品牌與規則
+export function SimpleTopBar() {
   const { name } = useRoute()
   return (
     <header className="topbar">

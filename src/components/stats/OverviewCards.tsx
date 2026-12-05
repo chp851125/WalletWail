@@ -12,20 +12,26 @@ function Card({ title, value, sub }: { title: string; value: ReactNode; sub?: Re
   )
 }
 
-function GameCard({ title, item }: { title: string; item: PricedGame | null }) {
+function GameCard({ title, item, link }: { title: string; item: PricedGame | null; link: boolean }) {
   if (!item) return <Card title={title} value="—" />
+  const { id, name } = item.game
   return (
     <Card
       title={title}
       value={formatMoney(item.price)}
-      sub={<a href={`#/game/${encodeURIComponent(item.game.id)}`}>{item.game.name}</a>}
+      sub={link ? <a href={`#/game/${encodeURIComponent(id)}`}>{name}</a> : name}
     />
   )
 }
 
 const percent = (value: number) => `${Math.round(value)}%`
 
-export function StatCards({ info }: { info: ReturnType<typeof overview> }) {
+interface Props {
+  info: ReturnType<typeof overview>
+  linkGames?: boolean
+}
+
+export function OverviewCards({ info, linkGames = true }: Props) {
   const perHour = (Math.round(info.costPerHour * 10) / 10).toLocaleString('zh-TW')
   return (
     <div className="stat-grid">
@@ -43,8 +49,8 @@ export function StatCards({ info }: { info: ReturnType<typeof overview> }) {
       <Card title="平均折扣" value={percent(info.avgDiscountPct)} />
       <Card title="平均每款花費" value={formatMoney(Math.round(info.avgPaid))} />
       <Card title="每小時成本（CP 值）" value={`NT$ ${perHour} / 小時`} />
-      <GameCard title="最貴的一款" item={info.priciest} />
-      <GameCard title="最便宜的一款" item={info.cheapest} />
+      <GameCard title="最貴的一款" item={info.priciest} link={linkGames} />
+      <GameCard title="最便宜的一款" item={info.cheapest} link={linkGames} />
       <Card
         title="退款" value={`${info.refund.count} 次`}
         sub={`共 ${formatMoney(info.refund.amount)}`}
