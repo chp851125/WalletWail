@@ -157,7 +157,7 @@ select {
 }
 
 .discount-mega {
-  background: var(--danger);
+  background: var(--danger-solid);
   color: #fff;
 }
 

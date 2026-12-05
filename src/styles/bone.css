@@ -43,6 +43,10 @@
   text-align: left;
 }
 
+.menu-list button:focus-visible {
+  outline-offset: -3px;
+}
+
 .menu-list button:hover {
   background: var(--panel-deep);
 }

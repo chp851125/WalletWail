@@ -1,10 +1,12 @@
+import { lazy, Suspense } from 'react'
 import { useGame } from '../app/GameContext.tsx'
 import { COVER_SHOW_TITLE } from '../cover/config.ts'
-import { renderCoverSvg } from '../cover/render.ts'
-import { toCoverSpec } from '../cover/spec.ts'
 import type { Game } from '../data/types.ts'
 import { toRoman } from '../lib/format.ts'
 import { seriesMembers } from '../store/series.ts'
+
+// 封面繪圖程式佔打包體積大宗，開局畫面用不到
+const CoverArt = lazy(async () => ({ default: (await import('./CoverArt.tsx')).CoverArt }))
 
 interface Props {
   game: Game
@@ -21,12 +23,13 @@ function seriesBadge(game: Game, gamesById: Map<string, Game>): string | null {
 
 export function Cover({ game, size, showTitle = COVER_SHOW_TITLE }: Props) {
   const { gamesById } = useGame()
-  const svg = renderCoverSvg(toCoverSpec(game, gamesById), { showTitle })
   const badge = seriesBadge(game, gamesById)
+  // 卡片與縮圖旁已有文字名稱
   return (
-    <div className={`cover cover-${size}`}>
-      {/* SVG 字串內的文字皆已 esc，資料只來自本地檔案 */}
-      <div className="cover-art" dangerouslySetInnerHTML={{ __html: svg }} />
+    <div className={`cover cover-${size}`} aria-hidden={size !== 'hero' || undefined}>
+      <Suspense fallback={<div className="cover-art" />}>
+        <CoverArt game={game} showTitle={showTitle} />
+      </Suspense>
       {badge && <span className="series-badge">{badge}</span>}
     </div>
   )

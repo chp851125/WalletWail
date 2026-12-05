@@ -50,7 +50,7 @@ export function FilterPanel() {
           {SORTS.map(([key, label]) => <option key={key} value={key}>{label}</option>)}
         </select>
       </label>
-      <div className="field">
+      <div className="field" role="group" aria-label="標籤">
         標籤
         <div className="row">
           {(['all', 'any'] as const).map((mode) => (
@@ -77,7 +77,7 @@ export function FilterPanel() {
           ))}
         </div>
       </div>
-      <div className="field">
+      <div className="field" role="group" aria-label="價格區間">
         價格區間
         <div className="price-range">
           {(['minPrice', 'maxPrice'] as const).map((key) => (
