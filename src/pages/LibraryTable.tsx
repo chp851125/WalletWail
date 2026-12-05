@@ -1,19 +1,12 @@
 import { useGame } from '../app/GameContext.tsx'
 import { useShopActions } from '../app/useShopActions.tsx'
 import { GameCell } from '../components/GameCell.tsx'
-import type { Comparison } from '../game/index.ts'
-import { formatMoney } from '../lib/format.ts'
+import { formatMoney, VERDICT_TEXT } from '../lib/format.ts'
 import type { LibraryRow } from '../store/lists.ts'
 
 const HEADERS = [
   '遊戲', '購買日', '購買價', '現價', '史低價', '對比現價', '對比史低', '判定', '持有', '已玩', '退款',
 ]
-
-const VERDICTS: Record<Comparison['verdict'], string> = {
-  earlier: '早買賺到',
-  later: '晚買更划算',
-  same: '持平',
-}
 
 // 正值代表買得比該價格貴
 function Diff({ value }: { value: number }) {
@@ -37,7 +30,7 @@ function Row({ row }: { row: LibraryRow }) {
     <Diff value={comparison.vsCurrent} />,
     <Diff value={comparison.vsLowest} />,
     <span className={`verdict verdict-${comparison.verdict}`}>
-      {VERDICTS[comparison.verdict]}
+      {VERDICT_TEXT[comparison.verdict]}
     </span>,
     <>{comparison.heldDays} 天</>,
     <button

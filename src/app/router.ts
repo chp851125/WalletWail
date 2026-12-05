@@ -50,6 +50,12 @@ window.addEventListener('hashchange', () => {
 
 export const canGoBack = () => depth > 0
 
+// 取代目前紀錄，按上一頁不會回到被導走的網址
+export function redirect(path: string) {
+  window.history.replaceState(window.history.state, '', `#${path.replace(/^#/, '')}`)
+  window.dispatchEvent(new HashChangeEvent('hashchange'))
+}
+
 // path 可寫 '/store' 或 '#/store'
 export function navigate(path: string) {
   window.location.hash = path.replace(/^#/, '')

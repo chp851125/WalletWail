@@ -19,6 +19,12 @@ export function formatDiscount(d: number): string {
   return `-${d}%`
 }
 
+export const VERDICT_TEXT = {
+  earlier: '早買賺到',
+  later: '晚買更划算',
+  same: '持平',
+} as const
+
 const ROMAN: [number, string][] = [[10, 'X'], [9, 'IX'], [5, 'V'], [4, 'IV'], [1, 'I']]
 
 export function toRoman(value: number): string {

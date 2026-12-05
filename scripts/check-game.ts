@@ -64,6 +64,13 @@ assert(start('unlimited').wallet === null, 'unlimited 的 wallet 為 null')
 assert(start('default').wallet === 10000, 'default 的 wallet 為 10000')
 assert(start('custom', { money: 500 }).wallet === 500, 'custom 下限 500 可開局')
 assert(start('custom', { money: 1_000_000 }).wallet === 1_000_000, 'custom 上限 1000000 可開局')
+assert(
+  start('unlimited').run?.startMoney === null &&
+    start('custom', { money: 500 }).run?.startMoney === 500 &&
+    start('default').run?.startMoney === 10000 &&
+    start('limited').run?.startMoney === 10000,
+  'run.startMoney 記錄開局金額（無限金錢為 null）',
+)
 const limited = start('limited')
 assert(limited.wallet === 10000 && limited.run?.limitCount === 10 && slotsLeft(limited) === 10,
   'limited 預設 10 款、金額 10000')
@@ -218,7 +225,7 @@ const record = (gameId: string, basePrice: number, price: number, low: boolean):
 const manual: State = {
   ...createInitialState(),
   phase: 'playing',
-  run: { seed: SEED, days: 30, startDay: 100, mode: 'unlimited' },
+  run: { seed: SEED, days: 30, startDay: 100, mode: 'unlimited', startMoney: null, initialDays: 30 },
   today: 110,
   purchases: [
     record('A', 1000, 600, false),

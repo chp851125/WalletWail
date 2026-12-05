@@ -22,6 +22,7 @@ interface UiContextValue {
   setBoneOptions: Dispatch<SetStateAction<BoneOptions>>
   notice: Notice | null
   showNotice: (text: string, kind: NoticeKind) => void
+  resetUi: () => void
 }
 
 const UiContext = createContext<UiContextValue | null>(null)
@@ -35,6 +36,12 @@ export function UiProvider({ children }: { children: ReactNode }) {
     (text: string, kind: NoticeKind) => setNotice({ text, kind }),
     [],
   )
+  // 同種子重玩不會經過開局畫面的 render，需主動清除
+  const resetUi = useCallback(() => {
+    setFilters(defaultFilters)
+    setBoneOptions(defaultBoneOptions)
+    setNotice(null)
+  }, [])
   // 回到開局畫面（RESET）時清掉篩選條件與提示
   if (state.phase === 'setup' && filters !== defaultFilters) setFilters(defaultFilters)
   if (state.phase === 'setup' && boneOptions !== defaultBoneOptions) {
@@ -49,7 +56,7 @@ export function UiProvider({ children }: { children: ReactNode }) {
     return () => window.clearTimeout(timer)
   }, [notice])
 
-  const value = { filters, setFilters, boneOptions, setBoneOptions, notice, showNotice }
+  const value = { filters, setFilters, boneOptions, setBoneOptions, notice, showNotice, resetUi }
   return <UiContext.Provider value={value}>{children}</UiContext.Provider>
 }
 

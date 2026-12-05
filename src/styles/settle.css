@@ -1,0 +1,97 @@
+.settle-meta {
+  margin-bottom: 16px;
+  gap: 8px 20px;
+}
+
+.game-cell-static:hover > span {
+  color: inherit;
+}
+
+.item-row.settle-refund {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+@media (max-width: 599px) {
+  .item-row.settle-refund {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.rules-page section {
+  scroll-margin-top: 12px;
+}
+
+.rules-page ul {
+  padding-left: 20px;
+}
+
+.rules-page h2 {
+  margin: 0 0 8px;
+  font-size: 1.2rem;
+}
+
+.rules-page h3 {
+  margin: 12px 0 4px;
+  font-size: 1rem;
+  color: var(--accent);
+}
+
+.rules-page p,
+.rules-page ul {
+  margin: 4px 0;
+}
+
+.rules-toc {
+  margin-bottom: 16px;
+}
+
+.rules-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.85rem;
+}
+
+.rules-table th,
+.rules-table td {
+  padding: 6px 5px;
+  border-bottom: 1px solid var(--bg);
+  text-align: left;
+  vertical-align: top;
+}
+
+.rules-table th {
+  color: var(--text-muted);
+  font-weight: 400;
+}
+
+.rules-table td:nth-child(-n + 4) {
+  white-space: nowrap;
+}
+
+@media (max-width: 599px) {
+  .rules-table,
+  .rules-table tbody,
+  .rules-table tr,
+  .rules-table td {
+    display: block;
+  }
+
+  .rules-table thead {
+    display: none;
+  }
+
+  .rules-table tr {
+    padding: 6px 0;
+    border-bottom: 1px solid var(--bg);
+  }
+
+  .rules-table td {
+    padding: 0;
+    border: 0;
+  }
+
+  .rules-table td::before {
+    content: attr(data-label) '：';
+    color: var(--text-muted);
+  }
+}

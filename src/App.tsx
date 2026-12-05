@@ -1,13 +1,13 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { DialogProvider } from './app/DialogContext.tsx'
 import { GameProvider, useGame } from './app/GameContext.tsx'
-import { useRoute, type Route, type RouteName } from './app/router.ts'
+import { redirect, useRoute, type Route, type RouteName } from './app/router.ts'
 import { useAchievementToasts } from './app/useAchievementToasts.ts'
 import { UiProvider } from './app/UiContext.tsx'
 import { ErrorBar } from './components/ErrorBar.tsx'
 import { ExpiredBanner } from './components/ExpiredBanner.tsx'
 import { NoticeToast } from './components/NoticeToast.tsx'
-import { SetupTopBar, TopBar } from './components/TopBar.tsx'
+import { SimpleTopBar, TopBar } from './components/TopBar.tsx'
 import { loadGames, loadMeta } from './data/loadData.ts'
 import type { Game, Meta } from './data/types.ts'
 import { BonePage } from './pages/BonePage.tsx'
@@ -16,10 +16,10 @@ import { CartPage } from './pages/CartPage.tsx'
 import { LibraryPage } from './pages/LibraryPage.tsx'
 import { WishlistPage } from './pages/WishlistPage.tsx'
 import { CoversPage } from './pages/CoversPage.tsx'
-import { EndedScreen } from './pages/EndedScreen.tsx'
 import { GameDetailPage } from './pages/GameDetailPage.tsx'
-import { Placeholder } from './pages/Placeholder.tsx'
+import { RulesPage } from './pages/RulesPage.tsx'
 import { SettingsPage } from './pages/SettingsPage.tsx'
+import { SettlePage } from './pages/SettlePage.tsx'
 import { SetupScreen } from './pages/SetupScreen.tsx'
 import { StatsPage } from './pages/StatsPage.tsx'
 import { StorePage } from './pages/StorePage.tsx'
@@ -29,52 +29,62 @@ type LoadState =
   | { status: 'error'; message: string }
   | { status: 'ready'; games: Game[]; meta: Meta }
 
-type PlaceholderName = Exclude<
-  RouteName,
-  'settings' | 'store' | 'browse' | 'game' | 'covers' | 'cart' | 'library' | 'wishlist' | 'stats' | 'bone'
->
+// 遊戲進行中沒有結算頁
+function ToStore() {
+  useEffect(() => redirect('/store'), [])
+  return null
+}
 
-const PLACEHOLDERS: Record<PlaceholderName, [title: string, step: number]> = {
-  rules: ['遊戲規則', 11],
-  settle: ['結算', 11],
+const PAGES: Record<Exclude<RouteName, 'game'>, () => ReactNode> = {
+  store: StorePage,
+  browse: BrowsePage,
+  bone: BonePage,
+  library: LibraryPage,
+  wishlist: WishlistPage,
+  cart: CartPage,
+  stats: StatsPage,
+  rules: RulesPage,
+  settings: SettingsPage,
+  settle: ToStore,
+  covers: CoversPage,
 }
 
 function Page({ route }: { route: Route }) {
-  if (route.name === 'settings') return <SettingsPage />
-  if (route.name === 'store') return <StorePage />
-  if (route.name === 'browse') return <BrowsePage />
-  if (route.name === 'covers') return <CoversPage />
-  if (route.name === 'cart') return <CartPage />
-  if (route.name === 'library') return <LibraryPage />
-  if (route.name === 'wishlist') return <WishlistPage />
-  if (route.name === 'stats') return <StatsPage />
-  if (route.name === 'bone') return <BonePage />
   if (route.name === 'game') {
     return <GameDetailPage key={route.params.id} id={route.params.id} />
   }
-  const [title, step] = PLACEHOLDERS[route.name]
-  return <Placeholder title={title} step={step} />
+  const Current = PAGES[route.name]
+  return <Current />
 }
 
 function Shell() {
   const { state } = useGame()
   const route = useRoute()
   useAchievementToasts()
+  const lastPhase = useRef(state.phase)
+
+  // 在規則頁按結算時也要看到結算頁
+  useEffect(() => {
+    if (state.phase === 'ended' && lastPhase.current !== 'ended') redirect('/settle')
+    lastPhase.current = state.phase
+  }, [state.phase])
 
   // 封面圖鑑不依賴遊戲狀態，任何階段都能開
   if (route.name === 'covers' && state.phase !== 'playing') return <CoversPage />
-  if (state.phase === 'ended') return <EndedScreen />
   if (state.phase === 'setup') {
     return (
       <>
-        <SetupTopBar />
-        {route.name === 'rules' ? (
-          <Placeholder title="遊戲規則" step={11}>
-            <a href="#/store">返回開局畫面</a>
-          </Placeholder>
-        ) : (
-          <SetupScreen />
-        )}
+        <SimpleTopBar />
+        {route.name === 'rules' ? <RulesPage /> : <SetupScreen />}
+      </>
+    )
+  }
+  if (state.phase === 'ended') {
+    return (
+      <>
+        <SimpleTopBar />
+        {route.name === 'rules' ? <RulesPage /> : <SettlePage />}
+        <NoticeToast />
       </>
     )
   }
