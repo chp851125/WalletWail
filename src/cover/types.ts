@@ -8,7 +8,7 @@ export type Palette = { bg: string; mid: string; accent: string }
 export interface CoverSpec {
   id: string
   name: string
-  motif: string // 背景/構圖/物件+物件
+  motif: string // 背景/構圖/物件+物件，或 scene/場景代號
   palette: Palette
   style: CoverStyle
   tier: Tier

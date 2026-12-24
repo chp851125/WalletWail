@@ -1,6 +1,7 @@
 import { hashString, mulberry32 } from '../engine/rng.ts'
 import { PROPS } from './art/index.ts'
 import { BACKDROPS } from './backdrops.ts'
+import { drawEpic, EPICS } from './epic/index.ts'
 import { layoutItems, LAYOUTS } from './layouts.ts'
 import { STYLES } from './styles/index.ts'
 import { drawTitle, pickTitleStyle } from './title.ts'
@@ -9,9 +10,17 @@ import { contrast, esc, hueShift, lighten, luminance, mix, saturate } from './ut
 
 const DETAIL = { E: 0, D: 1, C: 2, B: 3, A: 4 }
 
+const uidOf = (id: string) => `cv-${id.replace(/[^A-Za-z0-9_-]/g, '_')}`
+
 const seeded = (...keys: string[]) => mulberry32(hashString(keys.join('|')))
 
 export interface Motif { backdrop: string; layout: string; props: string[] }
+
+// 3A 主視覺寫成 scene/場景代號，回傳場景代號
+export function sceneName(motif: string): string | null {
+  const name = motif.startsWith('scene/') ? motif.slice(6) : ''
+  return Object.hasOwn(EPICS, name) ? name : null
+}
 
 export function parseMotif(motif: string): Motif | null {
   const [backdrop, layout, list = ''] = motif.split('/')
@@ -42,7 +51,7 @@ export function buildScene(spec: CoverSpec): Scene {
     second,
     high: luminance(accent) > 0.5 ? warm : lighten(warm, 0.35),
     detail: DETAIL[spec.tier] ?? 0,
-    uid: `cv-${spec.id.replace(/[^A-Za-z0-9_-]/g, '_')}`,
+    uid: uidOf(spec.id),
     rnd: seeded('cover-style', spec.id),
   }
 }
@@ -55,7 +64,10 @@ export function renderCoverSvg(spec: CoverSpec, opts: { showTitle: boolean }): s
   const key = `${spec.id}:${opts.showTitle}`
   const cached = cache.get(key)
   if (cached !== undefined) return cached
-  const art = (STYLES[spec.style] ?? STYLES.flat)(buildScene(spec))
+  const scene = sceneName(spec.motif)
+  const art = scene
+    ? drawEpic(scene, uidOf(spec.id), seeded('cover-epic', spec.id))
+    : (spec.style === 'epic' ? STYLES.gloss : STYLES[spec.style] ?? STYLES.flat)(buildScene(spec))
   const title = opts.showTitle
     ? drawTitle(spec.name, pickTitleStyle(spec.tags), { fine: seeded('cover-title', spec.id), p: spec.palette })
     : ''

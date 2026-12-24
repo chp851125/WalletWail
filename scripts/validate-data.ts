@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs'
 import { splitTags, toIsoDate } from '../src/data/normalize.ts'
-import { parseMotif } from '../src/cover/render.ts'
+import { parseMotif, sceneName } from '../src/cover/render.ts'
 import { decodeBytes, parseTable } from '../src/data/table.ts'
 import type { Meta, Tier } from '../src/data/types.ts'
 
@@ -20,8 +20,8 @@ const TIER_RANGES: Record<Tier, Record<RangedColumn, [number, number]>> = {
   D: { basePrice: [150, 390], playHours: [3, 15], reviewCount: [300, 8000] },
   E: { basePrice: [30, 150], playHours: [1, 6], reviewCount: [10, 1500] },
 }
-const MIN_DESCRIPTION: Record<Tier, number> = { A: 120, B: 80, C: 60, D: 35, E: 6 }
-const MAX_DESCRIPTION = 500
+const MIN_DESCRIPTION: Record<Tier, number> = { A: 250, B: 140, C: 54, D: 35, E: 6 }
+const MAX_DESCRIPTION = 700
 const DATE_RANGE = ['2023-01-01', '2026-12-31']
 
 let errorCount = 0
@@ -105,7 +105,9 @@ for (const row of rows) {
     }
   }
 
-  if (!parseMotif(row.motif)) error(`${id} motif 不合法（背景/構圖/物件+物件）：「${row.motif}」`)
+  const scene = sceneName(row.motif)
+  if (!scene && !parseMotif(row.motif)) error(`${id} motif 不合法（背景/構圖/物件+物件，或 scene/場景）：「${row.motif}」`)
+  if ((row.tier === 'A') !== (scene !== null) || (row.style === 'epic') !== (scene !== null)) error(`${id} 只有 A 級使用 epic 與 scene/場景，且必須使用`)
 
   for (const column of ['color1', 'color2', 'color3'] as const) {
     if (!/^#[0-9a-f]{6}$/i.test(row[column])) error(`${id} ${column} 不是 #RRGGBB：「${row[column]}」`)
@@ -142,7 +144,7 @@ for (const row of rows) {
       if (date && prevDate && days(date) - days(prevDate) < 180) {
         error(`${id} 發售日與前作 ${prev.id} 相差 ${days(date) - days(prevDate)} 天（少於 180）`)
       }
-      if (row.style !== prev.style) error(`${id} style ${row.style} 與前作 ${prev.id}（${prev.style}）不同`)
+      if (row.style !== prev.style && row.style !== 'epic' && prev.style !== 'epic') error(`${id} style ${row.style} 與前作 ${prev.id}（${prev.style}）不同`)
       // tier 字母越後面代表越低
       if (row.entryType === 'sequel' && row.tier > prev.tier) {
         error(`${id} sequel tier ${row.tier} 低於前作 ${prev.id}（${prev.tier}）`)

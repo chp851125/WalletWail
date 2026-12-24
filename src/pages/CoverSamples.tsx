@@ -11,13 +11,15 @@ const SCENES: [string, CoverSpec['palette']][] = [
   ['hills/crop/robot+flower', { bg: '#cfe8dc', mid: '#2f6f5e', accent: '#ef6f6c' }],
 ]
 
+const EPIC_SCENES = ['whalefall', 'ascension', 'lanternnight', 'aurorarally']
+
 const sample = (style: CoverStyle, index: number): CoverSpec => ({
   id: `demo-${style}-${index}`,
   name: `${style} ${index + 1}`,
-  motif: SCENES[index][0],
+  motif: style === 'epic' ? `scene/${EPIC_SCENES[index]}` : SCENES[index][0],
   palette: SCENES[index][1],
   style,
-  tier: 'B',
+  tier: style === 'epic' ? 'A' : 'B',
   tags: [],
 })
 

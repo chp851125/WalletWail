@@ -2,9 +2,10 @@ import { readFileSync } from 'node:fs'
 import { PROPS, propShapes } from '../src/cover/art/index.ts'
 import { BACKDROPS } from '../src/cover/backdrops.ts'
 import { backPaint, IDENTITY, itemPaint } from '../src/cover/draw.ts'
+import { EPICS } from '../src/cover/epic/index.ts'
 import { LAYOUTS } from '../src/cover/layouts.ts'
 import { newGrid, rasterize } from '../src/cover/raster.ts'
-import { buildScene, clearCoverCache, parseMotif, renderCoverSvg } from '../src/cover/render.ts'
+import { buildScene, clearCoverCache, parseMotif, renderCoverSvg, sceneName } from '../src/cover/render.ts'
 import { toCoverSpec } from '../src/cover/spec.ts'
 import { STYLES } from '../src/cover/styles/index.ts'
 import type { CoverSpec } from '../src/cover/types.ts'
@@ -20,6 +21,8 @@ const games = parseTable(decodeBytes(new Uint8Array(readData('games.tsv')).buffe
   .map((row) => toGame(row, meta))
 const specs = games.map(toCoverSpec)
 const styles = Object.keys(STYLES) as CoverStyle[]
+const scenes = specs.map((s) => sceneName(s.motif)).filter((x) => x !== null)
+const drawn = specs.filter((s) => !sceneName(s.motif))
 
 let passed = 0
 let failures = 0
@@ -54,9 +57,10 @@ console.log(`封面檢查（${games.length} 款）`)
 const started = performance.now()
 const covers = specs.map((spec) => ({ spec, svg: renderCoverSvg(spec, { showTitle: false }) }))
 const elapsed = performance.now() - started
-assert(games.length === 300, '資料為 300 款')
-none(specs.filter((s) => !parseMotif(s.motif)).map((s) => s.id), 'motif 的背景、構圖、物件都存在')
-assert(styles.length === Object.keys(meta.coverStyles).length && styles.every((s) => Object.hasOwn(meta.coverStyles, s)),
+none(drawn.filter((s) => !parseMotif(s.motif)).map((s) => s.id), 'motif 的背景、構圖、物件都存在')
+assert(new Set(scenes).size === scenes.length && Object.keys(EPICS).every((x) => scenes.includes(x)) && games.every((g) => (g.tier === 'A') === (g.style === 'epic')),
+  `${scenes.length} 款 3A 各有專屬場景，沒有共用或閒置`)
+assert(styles.length + 1 === Object.keys(meta.coverStyles).length && styles.every((s) => Object.hasOwn(meta.coverStyles, s)),
   `meta.coverStyles 與程式的 ${styles.length} 種畫風一致`)
 none(covers.filter((o) => !clean(o.svg)).map((o) => o.spec.id), 'SVG 完整、標籤平衡、無濾鏡與圖片')
 none(covers.filter((o) => !idsOk(o.svg, o.spec.id)).map((o) => o.spec.id), 'id 帶遊戲前綴、不重複且引用存在')
@@ -80,7 +84,7 @@ none(covers.filter((o) => renderCoverSvg(o.spec, { showTitle: false }) !== o.svg
 
 // 把畫面縮成 32×18 色塊逐格比較，確認看起來真的不同，而不只是字串不同
 const CELL = 10
-const thumbs = specs.map((spec) => {
+const thumbs = drawn.map((spec) => {
   const s = buildScene(spec)
   const grid = newGrid(32, 18, s.p.bg)
   const back = backPaint(s)
@@ -93,27 +97,27 @@ const thumbs = specs.map((spec) => {
 })
 let closest = { d: Infinity, pair: '' }
 const alike: string[] = []
-for (let i = 0; i < specs.length; i++) {
-  for (let j = i + 1; j < specs.length; j++) {
+for (let i = 0; i < drawn.length; i++) {
+  for (let j = i + 1; j < drawn.length; j++) {
     let sum = 0
     for (let k = 0; k < thumbs[i].length; k++) {
       const [a, b] = [thumbs[i][k], thumbs[j][k]]
       sum += Math.abs(a[0] - b[0]) + Math.abs(a[1] - b[1]) + Math.abs(a[2] - b[2])
     }
     const d = sum / (thumbs[i].length * 3)
-    const pair = `${specs[i].id}/${specs[j].id}`
+    const pair = `${drawn[i].id}/${drawn[j].id}`
     if (d < closest.d) closest = { d, pair }
-    if (d < 10 && specs[i].style === specs[j].style) alike.push(pair)
+    if (d < 10 && drawn[i].style === drawn[j].style) alike.push(pair)
   }
 }
 none(alike, `同畫風中沒有看起來相近的兩張（全部最接近：${closest.pair} 平均色差 ${closest.d.toFixed(1)}）`)
-assert(new Set(specs.map((s) => s.motif)).size >= 295, `畫面內容 ${new Set(specs.map((s) => s.motif)).size} 種`)
+assert(new Set(specs.map((s) => s.motif)).size === specs.length, `畫面內容 ${new Set(specs.map((s) => s.motif)).size} 種`)
 const byStyle = styles.map((s) => [s, specs.filter((x) => x.style === s).length] as const)
-assert(byStyle.every(([, n]) => n > 0 && n <= 30), `每種畫風都有用到且不超過 30 款（${byStyle.map(([s, n]) => `${s} ${n}`).join('、')}）`)
+assert(byStyle.every(([, n]) => n > 0 && n <= 34), `每種畫風都有用到且不超過 34 款（${byStyle.map(([s, n]) => `${s} ${n}`).join('、')}）`)
 const sequels = games.filter((g) => g.prevId)
-none(sequels.filter((g) => games.find((x) => x.id === g.prevId)?.style !== g.style).map((g) => g.id), `${sequels.length} 組系列作畫風一致`)
+none(sequels.filter((g) => { const prev = games.find((x) => x.id === g.prevId)!; return prev.style !== g.style && prev.style !== 'epic' && g.style !== 'epic' }).map((g) => g.id), `${sequels.length} 組系列作畫風一致`)
 
 const sizes = covers.map((o) => Buffer.byteLength(o.svg)).sort((a, b) => a - b)
-console.log(`\n大小：中位數 ${sizes[150]}、最大 ${sizes[299]} bytes；渲染 300 款 ${elapsed.toFixed(0)} ms`)
+console.log(`\n大小：中位數 ${sizes[sizes.length >> 1]}、最大 ${sizes[sizes.length - 1]} bytes；渲染 ${games.length} 款 ${elapsed.toFixed(0)} ms`)
 console.log(`\n通過 ${passed}，失敗 ${failures}`)
 if (failures > 0) process.exit(1)

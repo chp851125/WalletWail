@@ -5,6 +5,7 @@ import { useStoreCtx } from '../app/useStoreCtx.ts'
 import { Cover } from '../components/Cover.tsx'
 import { PriceHistoryTab } from '../components/priceHistory/PriceHistoryTab.tsx'
 import { SeriesTab } from '../components/SeriesTab.tsx'
+import { SimilarTab } from '../components/SimilarTab.tsx'
 import type { Game } from '../data/types.ts'
 import { toDay } from '../engine/calendar.ts'
 import { formatDate } from '../lib/format.ts'
@@ -16,6 +17,7 @@ const TABS = [
   ['about', '介紹'],
   ['history', '價格歷史'],
   ['series', '同系列'],
+  ['similar', '相似遊戲'],
 ] as const
 
 type Tab = (typeof TABS)[number][0]
@@ -57,6 +59,7 @@ function Detail({ game }: { game: Game }) {
         {tab === 'about' && <p className="description">{game.description}</p>}
         {tab === 'history' && <PriceHistoryTab gameId={game.id} />}
         {tab === 'series' && <SeriesTab game={game} />}
+        {tab === 'similar' && <SimilarTab game={game} />}
       </div>
     </>
   )

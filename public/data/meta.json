@@ -8,7 +8,7 @@
   "adventure": "冒險",
   "puzzle": "解謎",
   "horror": "恐怖",
-  "racing": "競速",
+  "racing": "賽車",
   "sports": "運動",
   "shooter": "射擊",
   "survival": "生存",
@@ -23,7 +23,7 @@
   "story_rich": "劇情豐富",
   "building": "建造",
   "management": "經營",
-  "rhythm": "節奏",
+  "rhythm": "音樂節奏",
   "fighting": "格鬥",
   "scifi": "科幻",
   "fantasy": "奇幻",
@@ -32,7 +32,11 @@
   "visual_novel": "視覺小說",
   "meme": "搞怪",
   "adult": "成人向",
-  "romance": "戀愛"
+  "romance": "戀愛",
+  "farm": "農場",
+  "wuxia": "武俠",
+  "xianxia": "仙俠",
+  "guofeng": "古風"
  },
  "tiers": {
   "A": "3A 大作",
@@ -60,7 +64,8 @@
   "ukiyo": "浮世繪",
   "swiss": "幾何構成",
   "vapor": "蒸氣波",
-  "janky": "故意很醜"
+  "janky": "故意很醜",
+  "epic": "3A 主視覺"
  },
  "saleBehaviors": {
   "rare": {
@@ -407,6 +412,14 @@
   "guaranteeLargeEventIfDaysAtLeast": 60
  },
  "dailyRecommendCount": 5,
+ "similarGames": {
+  "count": 8,
+  "developerBonus": 0.06,
+  "tierBonus": 0.08,
+  "minScore": 0.15,
+  "genreBoost": 1.6,
+  "genreTags": ["farm", "wuxia", "xianxia", "guofeng", "romance", "rhythm", "racing", "horror", "card", "party", "sports"]
+ },
  "achievements": {
   "tierLabels": ["銅", "銀", "金"],
   "rules": {

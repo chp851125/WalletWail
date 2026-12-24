@@ -16,6 +16,7 @@ import {
   activeEvents, bonePicks, dailyPicks, flashToday, heroSlides, newReleases, popular,
 } from '../src/store/home.ts'
 import { seriesMembers, seriesRoot } from '../src/store/series.ts'
+import { similarGames } from '../src/store/similar.ts'
 import { isAdult, visibleGames, type StoreCtx } from '../src/store/visibility.ts'
 
 const readData = (file: string) => readFileSync(new URL(`../public/data/${file}`, import.meta.url))
@@ -149,9 +150,11 @@ assert(query(ctx, { minRating: 'overwhelmingly_negative' }).every((i) => rankOf(
 const sale = query(ctx, { onSaleOnly: true })
 assert(sale.length > 0 && sale.length === query(ctx).filter((i) => i.discount > 0).length &&
   sale.every((i) => i.discount > 0), `onSaleOnly ${sale.length} 款`)
-const low = query(ctx, { lowOnly: true })
+// 單日不一定有史低，取連續日中第一個有的
+const lowDay = days.find((s) => query(ctxOf(s), { lowOnly: true }).length > 0) ?? opened
+const low = query(ctxOf(lowDay), { lowOnly: true })
 assert(low.length > 0 &&
-  low.every((i) => ctx.env.pricer.isHistoricalLow(i.game.id, opened.today)),
+  low.every((i) => ctx.env.pricer.isHistoricalLow(i.game.id, lowDay.today)),
   `lowOnly ${low.length} 款`)
 const hidden = query(ctxOf(bought), { hideOwned: true })
 assert(hidden.length === total - 1 && !hidden.some((i) => i.game.id === first[0]) &&
@@ -266,6 +269,23 @@ timed('首次', {})
 timed('快取後', {})
 timed('只看史低，首次', { lowOnly: true })
 timed('只看史低，快取後', { lowOnly: true })
+
+console.log('相似遊戲')
+{
+  const byId = new Map(games.map((g) => [g.id, g]))
+  const ctx = ctxOf(opened)
+  const visible = visibleGames(ctx)
+  const all = visible.map((g) => ({ g, list: similarGames(ctx, g.id, byId, meta) }))
+  assert(all.every(({ list }) => list.length > 0 && list.length <= meta.similarGames.count), `每款都有 1–${meta.similarGames.count} 款相似遊戲`)
+  assert(all.every(({ g, list }) => list.every((x) => seriesRoot(x.game.id, byId) !== seriesRoot(g.id, byId))), '不含自己與同系列')
+  assert(all.every(({ list }) => list.every((x) => visible.includes(x.game))), '不含未發售與隱藏的成人向')
+  assert(all.every(({ g, list }) => list.every((x) => x.shared.length > 0 && x.shared.every((t) => g.tags.includes(t) && x.game.tags.includes(t)))), '共同標籤確實為雙方共有')
+  for (const tag of ['farm', 'wuxia', 'xianxia', 'guofeng', 'rhythm', 'racing']) {
+    const own = all.filter(({ g }) => g.tags.includes(tag))
+    assert(own.length >= 5 && own.every(({ list }) => list.some((x) => x.game.tags.includes(tag))), `${meta.tags[tag]}（${own.length} 款）互相推薦得到`)
+  }
+  assert(isDeepStrictEqual(similarGames(ctx, 'g001', byId, meta), similarGames(ctx, 'g001', byId, meta)), '結果固定')
+}
 
 console.log(`\n通過 ${passed} 項${failures === 0 ? '，全部檢查通過' : `，失敗 ${failures} 項`}`)
 process.exitCode = failures === 0 ? 0 : 1

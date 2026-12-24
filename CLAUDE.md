@@ -33,7 +33,7 @@
 - 資料來源：public/data/games.tsv（Excel「Unicode 文字」匯出的 Tab 分隔檔，UTF-16 LE 或 UTF-8 皆可，20 欄）與 public/data/meta.json。執行時 fetch 讀取，不 import 進 bundle；改資料不需重新 build。fetch 一律帶 `cache: 'no-cache'`，否則部署後會有 10 分鐘新程式配舊資料。
 - 欄位順序（Tab 分隔；載入時自動偵測 Tab 或逗號）：id,name,tagline,description,tags,tier,basePrice,playHours,developer,releaseDate,ratingPercent,reviewCount,saleBehavior,motif,color1,color2,color3,style,entryType,prevId
 - tags 以 | 分隔；不在 meta.tags 的 tag 載入時丟棄。releaseDate 接受 YYYY-MM-DD 或 YYYY/M/D，內部一律轉 ISO。
-- tier A–E（A 最高）；saleBehavior：rare / normal / frequent / event_only；style：19 種封面畫風（meta.coverStyles，janky = 故意醜的封面）；motif：`背景/構圖/物件+物件`；description 的換行寫成 `\n`；entryType：original / sequel / spinoff，prevId 指向前作，系列由 prevId 往回追溯。
+- tier A–E（A 最高）；saleBehavior：rare / normal / frequent / event_only；style：19 種封面畫風加 epic（meta.coverStyles，janky = 故意醜的封面）；motif：`背景/構圖/物件+物件`；A 級一律 style = epic、motif = `scene/場景代號`；description 的換行寫成 `\n`；entryType：original / sequel / spinoff，prevId 指向前作，系列由 prevId 往回追溯。
 - 評價等級由 ratingPercent + reviewCount 依 meta.ratingLevels 推算，資料沒有 rating 欄位。
 - 成人向（tags 含 adult）預設隱藏，設定中有開關，重整後回預設（關）。
 - 所有可調數值放 meta.json，不寫死在程式裡。
@@ -60,7 +60,7 @@
 - 首頁區塊順序：特賣輪播（左大圖）加右側今日閃購兩款、每日推薦 5 款、骨折列表、新品上架、熱門、全部遊戲。
 - 全部遊戲頁（#/browse）：左側篩選欄（標籤、價格區間、評價、排序）加搜尋。
 - 遊戲卡片：只顯示封面、名稱、評價等級、折扣與價格、史低徽章，不顯示標籤。
-- 詳情頁：左側大封面，右側名稱、簡介、評價、標籤、價格區與按鈕；下方分頁「介紹 / 價格歷史 / 同系列」。
+- 詳情頁：左側大封面，右側名稱、簡介、評價、標籤、價格區與按鈕；下方分頁「介紹 / 價格歷史 / 同系列 / 相似遊戲」。
 - 快捷鍵：→ 或 Space 前進一天；焦點在輸入框、下拉選單、按鈕、連結時不觸發。
 - 封面不放遊戲名稱（純圖）；標題繪製程式保留但預設關閉，由 `src/cover/config.ts` 的 `COVER_SHOW_TITLE` 控制。
 - 按「下一天」（按鈕與快捷鍵）後自動回到 #/store 並捲到頁面頂端；若該次操作只是進入「到期」狀態（日期沒有前進）則不導向。
@@ -87,6 +87,7 @@
 - [x] Step 11b：結算頁（含同種子重玩）、完整規則頁
 - [x] Step 12：收尾（分頁載入、錯誤處理、無障礙、文件、CI）
 - [x] Step 13：300 款文案重寫、封面引擎重做（19 種畫風）
+- [x] Step 14：3A 專屬主視覺、介紹加長、新類型標籤與 43 款新遊戲、相似遊戲頁籤
 
 ## 模組地圖
 商城邏輯函式的 ctx = { games, env, state }，今天 = state.today。日期一律是自 1970-01-01 起的天數整數（UTC）。
@@ -118,7 +119,7 @@
 ### store/（商城邏輯，純函式）
 - visibility：`isAdult`、`isVisible`、`visibleGames`、`compareId`。
 - home：`heroSlides`、`flashToday`、`dailyPicks`、`bonePicks`、`newReleases`、`popular`、`activeEvents`。
-- filters：`defaultFilters`、`matchesQuery`、`queryGames`。series：`seriesRoot`、`seriesMembers`。detail：`lowStatus`、`ownershipInfo`、`relationLabel`。
+- filters：`defaultFilters`、`matchesQuery`、`queryGames`。series：`seriesRoot`、`seriesMembers`。detail：`lowStatus`、`ownershipInfo`、`relationLabel`。similar：`similarGames(ctx, id, gamesById, meta)`。
 - lists：`cartSummary`、`libraryRows`、`refundedRows`、`wishlistRows`。
 - history：`historyOf`、`salePeriods`、`sourceLabel`、`priceStats`、`eventBands`、`purchaseMarks`。chartMath：`makeScale`、`niceTicks`、`nearestIndex`、`stepPath`、`xTicks`、`dayNumberTicks`、`textWidth`、`markAnchor`、`eventNamesOn`。
 - statsPage：`overview`、`accountValueBar`、`spendingSeries`、`distributions`。achievements：`tierOf`、`evaluateAchievements`、`diffUnlocked`。
@@ -127,15 +128,16 @@
 ### pages/、components/、styles/
 - pages/：一頁一檔；SetupScreen（ModePicker、LengthPicker）、StorePage、BrowsePage（每頁 24 款，FilterPanel）、GameDetailPage（GameInfo、PurchaseArea）、BonePage（每區先顯示 24 款）、LibraryPage（LibraryFilters、LibraryTable）、WishlistPage、CartPage、StatsPage、SettlePage、RulesPage、SettingsPage、CoversPage（CoverSamples、CoverGallery）、LoadScreen、NotFoundPage。
 - components/：TopBar（含快捷鍵；`SimpleTopBar` 供開局與結算）、TopBarMenu、SkipLink、ErrorBoundary、ErrorBar、ExpiredBanner、ExpiredDialog、ModalShell（焦點、Esc、Tab 循環）、ConfirmDialog、NoticeToast、ResetButton、AdultToggle（開局與設定共用）。
-- components/：Cover（外框與系列徽章，繪圖由 lazy 的 CoverArt 載入）、Carousel（6 秒；滑鼠移入、焦點在內、減少動態時暫停）、GameCard、GameGrid、GameCell、Section、RatingBadge、PriceTag、PricePanel、OwnershipPanel、SeriesTab、StatusBadge。
+- components/：Cover（外框與系列徽章，繪圖由 lazy 的 CoverArt 載入）、Carousel（6 秒；滑鼠移入、焦點在內、減少動態時暫停）、GameCard、GameGrid、GameCell、Section、RatingBadge、PriceTag、PricePanel、OwnershipPanel、SeriesTab、SimilarTab、StatusBadge。
 - components/ 子目錄：priceHistory/、stats/、achievements/、rules/、settle/。
 - styles/：theme.css（色彩變數）、app.css（版面、焦點框、跳到內容、減少動態），其餘依頁面分檔。
 
 ### cover/
 - types、util、title、config（`COVER_SHOW_TITLE`）、spec（`toCoverSpec(game)`）、render（`parseMotif`、`buildScene`、`renderCoverSvg`、`clearCoverCache`）。
 - shapes（路徑產生與 `parseShapes`、`flatten`）、draw（上色與輸出）、raster（`rasterize`，像素與刺繡畫風用）。
-- art/：物件向量圖（creatures、food、things、places），index 匯出 `PROPS`、`propShapes`。backdrops：`BACKDROPS`。layouts：`LAYOUTS`、`layoutItems`。
+- art/：物件向量圖（creatures、food、things、places、heritage），index 匯出 `PROPS`、`propShapes`。backdrops：`BACKDROPS`。layouts：`LAYOUTS`、`layoutItems`。
 - styles/：畫風（print、light 兩檔），index 匯出 `STYLES`。
+- epic/：A 級專屬場景；kit（`Epic` 光影工具）、realms、cosmos、cities、frontier，index 匯出 `EPICS`、`drawEpic`。
 
 ## 指令清單
 - `npm run dev` / `build` / `preview`。
@@ -171,6 +173,7 @@
 - 詳情頁依序判斷：找不到 id → 成人向隱藏 → 尚未發售 → 完整內容。
 - lowStatus（限已發售）：low = isHistoricalLow；near = 特賣中且現價 ≤ 史低 × meta.pricing.nearLowRatio；其餘 none（史低折扣 0 顯示「尚無特賣紀錄」，否則「非史低」）。
 - 退款資訊：daysLeft = windowDays − 持有天數；「同款只能退款一次」優先於「已超過退款期限」。
+- 相似遊戲：共同標籤以稀有度加權（類型標籤再乘 genreBoost）算相似度，加同開發商與級別接近分；排除自己、同系列、未發售與隱藏的成人向。
 - 購物車不套用成人向過濾；cartSummary 的 lines 帶完整 lowStatus，slotsLeft 扣掉擁有與購物車（可為負），issues 判斷同 CHECKOUT。
 - libraryRows 的 ownedCount、unplayedCount、spent 含被隱藏的成人向、不受篩選影響；標籤篩選需全部符合。wishlistRows 只回可見列，頁面以總數相減得隱藏數。
 - 遊戲庫排序：購買價高到低、評價好到差、名稱 zh-Hant、vsCurrent 與 vsLowest 大到小，同值依 id。vsCurrent / vsLowest ＝ 購買價 − 比較價；正值紅色、負值青綠。
@@ -207,14 +210,16 @@
 - 流程：motif → `buildScene`（背景形狀 + 依構圖擺好的物件）→ `STYLES[style]` 輸出。形狀只帶 role（語意色），實際顏色由畫風決定。
 - 同一個物件任何畫風都要畫得出來；加物件時不寫死顏色、不依賴畫風。
 - 未知 motif 有備用畫面；validate 會報 ERROR。定義的 id 一律以 `cv-<遊戲 id>-` 開頭。
-- 系列前後作 style 必須相同、motif 不同。janky 只給 meme。
+- A 級走另一條路：`scene/代號` → `drawEpic`，每款一個專屬場景、不共用；新增 A 級遊戲要先畫場景。
+- 系列前後作 style 必須相同（任一方為 epic 除外）、motif 不同。janky 只給 meme。
 - 標題繪製保留但預設關；系列徽章是 HTML：sequel 顯示羅馬數字、spinoff「外傳」。
 - 隱藏路由 `#/covers`（任何階段、不在導覽）：畫風樣本、全部遊戲（可依畫風、tier 篩選）；遵守成人向開關。
-- check:cover：全部組合可渲染、300 張縮成 32×18 色塊後同畫風平均色差 ≥10、單張 ≤90 KB、每種畫風 ≤30 款。
+- check:cover：全部組合可渲染、非 epic 封面縮成 32×18 色塊後同畫風平均色差 ≥10、單張 ≤90 KB、每種畫風 ≤34 款。
 
 ## 文案說明
 - 每款先決定「這段文字是什麼」（估價單、更新紀錄、訃聞、評論、對話……）再寫，不用「你將扮演…」這類套版句。
 - tagline 是一句有立場的話，不是類型說明；meme 可以很短，A 級要讓人知道玩什麼。
+- 長短要有落差：A 級 250 字以上，寫出玩法、特色、規模；B 級 140 字以上；C、D 有長有短；E 級保持短。上限 700 字。
 - check:copy 檢查標語重複、介紹開頭重複、共用長句、名稱共用詞與套版句。
 
 ## 維護指南
@@ -226,8 +231,8 @@
 - 改主題色：theme.css → `npm run check:contrast`。
 
 ## 已知資料問題
-- 2026-12-24 `npm run validate`：300 筆，0 ERROR，6 WARN；tier A 29 / B 38 / C 56 / D 70 / E 107；一般 202 / meme 55 / adult 43。
-- WARN 內容：5 筆 description 長度略超出建議、300 筆日期非 ISO（載入時會轉）。
+- 2026-12-24 `npm run validate`：343 筆，0 ERROR，2 WARN；tier A 35 / B 46 / C 70 / D 79 / E 113；一般 238 / meme 62 / adult 43。
+- WARN 內容：1 筆 description 長度略短於建議、343 筆日期非 ISO（載入時會轉）。
 
 ## 未來擴充（目前不做）
 - 組合包 Bundle：會讓購買價、單款退款、史低判定變複雜。
