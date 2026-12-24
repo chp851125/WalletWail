@@ -3,7 +3,8 @@ import { decodeBytes, parseTable } from './table.ts'
 import type { Game, Meta } from './types.ts'
 
 async function fetchData(file: string): Promise<Response> {
-  const res = await fetch(`${import.meta.env.BASE_URL}data/${file}`)
+  // 每次向伺服器確認版本，避免新程式配到瀏覽器快取的舊資料
+  const res = await fetch(`${import.meta.env.BASE_URL}data/${file}`, { cache: 'no-cache' })
   if (!res.ok) throw new Error(`無法讀取 ${file}（HTTP ${res.status}）`)
   return res
 }

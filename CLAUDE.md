@@ -30,7 +30,7 @@
 - 使用者每階段結束會 /clear，下一階段只靠本檔接續。
 
 ## 資料規則
-- 資料來源：public/data/games.tsv（Excel「Unicode 文字」匯出的 Tab 分隔檔，UTF-16 LE 或 UTF-8 皆可，20 欄）與 public/data/meta.json。執行時 fetch 讀取，不 import 進 bundle；改資料不需重新 build。
+- 資料來源：public/data/games.tsv（Excel「Unicode 文字」匯出的 Tab 分隔檔，UTF-16 LE 或 UTF-8 皆可，20 欄）與 public/data/meta.json。執行時 fetch 讀取，不 import 進 bundle；改資料不需重新 build。fetch 一律帶 `cache: 'no-cache'`，否則部署後會有 10 分鐘新程式配舊資料。
 - 欄位順序（Tab 分隔；載入時自動偵測 Tab 或逗號）：id,name,tagline,description,tags,tier,basePrice,playHours,developer,releaseDate,ratingPercent,reviewCount,saleBehavior,motif,color1,color2,color3,style,entryType,prevId
 - tags 以 | 分隔；不在 meta.tags 的 tag 載入時丟棄。releaseDate 接受 YYYY-MM-DD 或 YYYY/M/D，內部一律轉 ISO。
 - tier A–E（A 最高）；saleBehavior：rare / normal / frequent / event_only；style：19 種封面畫風（meta.coverStyles，janky = 故意醜的封面）；motif：`背景/構圖/物件+物件`；description 的換行寫成 `\n`；entryType：original / sequel / spinoff，prevId 指向前作，系列由 prevId 往回追溯。
