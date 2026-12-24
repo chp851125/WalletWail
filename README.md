@@ -17,7 +17,7 @@
 
 ## 特色
 
-- **三百款虛構遊戲**，各有自己的口吻與自繪 SVG 封面（19 種畫風：剪紙、浮世繪、像素、刺繡、霓虹……也有故意醜的）。
+- **三百多款虛構遊戲**，各有自己的口吻與自繪 SVG 封面（3A 大作各有專屬主視覺，其餘 19 種畫風：剪紙、浮世繪、像素、刺繡、霓虹……也有故意醜的）。
 - **完整價格系統**：每局由種子決定折扣上限、特賣與節日檔期，另有一年預歷史供查史低。
 - **遊戲庫與統計**：比較購買價、現價與史低，提示「早買賺到」或「晚買更划算」。
 - **成就系統**：收藏家、史低獵人、骨折收藏家、後悔藥、盤子……每條路線銅銀金。
@@ -67,9 +67,9 @@ npm run check:all    # 執行 validate 與全部檢查
 | ratingPercent | 好評百分比 |
 | reviewCount | 評價數 |
 | saleBehavior | rare / normal / frequent / event_only |
-| motif | 封面畫面，格式為 `背景/構圖/物件+物件`，例如 `under/offset/helmet+chest` |
+| motif | 封面畫面，格式為 `背景/構圖/物件+物件`，例如 `under/offset/helmet+chest`；A 級改填 `scene/場景代號` |
 | color1、color2、color3 | 封面三色 |
-| style | 封面畫風，meta.coverStyles 的代號（janky 為故意醜的封面） |
+| style | 封面畫風，meta.coverStyles 的代號（janky 為故意醜的封面，epic 為 A 級專用） |
 | entryType | original / sequel / spinoff |
 | prevId | 前作 id，無前作留空 |
 
@@ -91,12 +91,13 @@ npm run check:all    # 執行 validate 與全部檢查
 | refund | 退款天數與次數限制 |
 | modes、runLength | 開局模式金額與局長選項 |
 | dailyRecommendCount | 每日推薦款數 |
+| similarGames | 相似遊戲：款數、同開發商與級別加分、最低相似度、加重計分的類型標籤 |
 | achievements | 成就等級名、計算常數、各路線門檻 |
 
 ## 如何新增遊戲
 
 1. 在 `games.tsv` 加一列，20 欄依序填好，id 不可重複。
-2. tags 與 style 使用 meta.json 已有的代號；motif 的背景見 `src/cover/backdrops.ts`、構圖見 `src/cover/layouts.ts`、物件見 `src/cover/art/`。
+2. tags 與 style 使用 meta.json 已有的代號；motif 的背景見 `src/cover/backdrops.ts`、構圖見 `src/cover/layouts.ts`、物件見 `src/cover/art/`；A 級需先在 `src/cover/epic/` 畫一個專屬場景。
 3. 續作或外傳設定 entryType，prevId 填前作 id。
 4. 執行 `npm run validate`、`npm run check:cover`、`npm run check:copy`，確認沒有 ERROR 與 FAIL。
 

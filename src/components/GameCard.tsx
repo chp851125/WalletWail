@@ -8,9 +8,10 @@ import { RatingBadge } from './RatingBadge.tsx'
 interface Props {
   game: Game
   showTagline?: boolean
+  note?: string
 }
 
-export function GameCard({ game, showTagline = false }: Props) {
+export function GameCard({ game, showTagline = false, note }: Props) {
   const { env, state } = useStoreCtx()
   return (
     <a className="game-card" href={`#/game/${encodeURIComponent(game.id)}`}>
@@ -26,6 +27,7 @@ export function GameCard({ game, showTagline = false }: Props) {
           <span className="low-badge">史低</span>
         )}
         {showTagline && <span className="muted">{game.tagline}</span>}
+        {note && <span className="muted">{note}</span>}
       </div>
     </a>
   )

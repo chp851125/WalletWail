@@ -1,10 +1,11 @@
 import { parseShapes, type Shape } from '../shapes.ts'
 import { CREATURES } from './creatures.ts'
 import { FOOD } from './food.ts'
+import { HERITAGE } from './heritage.ts'
 import { PLACES } from './places.ts'
 import { THINGS } from './things.ts'
 
-export const PROPS: Record<string, string> = { ...CREATURES, ...FOOD, ...THINGS, ...PLACES }
+export const PROPS: Record<string, string> = { ...CREATURES, ...FOOD, ...THINGS, ...PLACES, ...HERITAGE }
 
 const cache = new Map<string, Shape[]>()
 

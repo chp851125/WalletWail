@@ -2,7 +2,7 @@ export type Tier = 'A' | 'B' | 'C' | 'D' | 'E'
 export type SaleBehavior = 'rare' | 'normal' | 'frequent' | 'event_only'
 export type CoverStyle =
   | 'flat' | 'ink' | 'line' | 'cut' | 'riso' | 'pixel' | 'stitch' | 'glass' | 'wood' | 'neon'
-  | 'crayon' | 'noir' | 'deco' | 'gloss' | 'sticker' | 'ukiyo' | 'swiss' | 'vapor' | 'janky'
+  | 'crayon' | 'noir' | 'deco' | 'gloss' | 'sticker' | 'ukiyo' | 'swiss' | 'vapor' | 'janky' | 'epic'
 export type EntryType = 'original' | 'sequel' | 'spinoff'
 
 export interface Game {
@@ -147,5 +147,6 @@ export interface Meta {
     guaranteeLargeEventIfDaysAtLeast: number
   }
   dailyRecommendCount: number
+  similarGames: { count: number; developerBonus: number; tierBonus: number; minScore: number; genreBoost: number; genreTags: string[] }
   achievements: AchievementsConfig
 }
