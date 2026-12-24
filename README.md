@@ -17,7 +17,7 @@
 
 ## 特色
 
-- **三百款虛構遊戲**，每款都有自繪 SVG 封面（19 種構圖，等級越高越精緻，也有故意醜的）。
+- **三百款虛構遊戲**，各有自己的口吻與自繪 SVG 封面（19 種畫風：剪紙、浮世繪、像素、刺繡、霓虹……也有故意醜的）。
 - **完整價格系統**：每局由種子決定折扣上限、特賣與節日檔期，另有一年預歷史供查史低。
 - **遊戲庫與統計**：比較購買價、現價與史低，提示「早買賺到」或「晚買更划算」。
 - **成就系統**：收藏家、史低獵人、骨折收藏家、後悔藥、盤子……每條路線銅銀金。
@@ -57,7 +57,7 @@ npm run check:all    # 執行 validate 與全部檢查
 | id | 唯一代號，例如 g001 |
 | name | 遊戲名稱 |
 | tagline | 一句話標語 |
-| description | 介紹文字 |
+| description | 介紹文字，換行寫成 `\n` |
 | tags | 以 `\|` 分隔；不在 meta.tags 的標籤會丟棄 |
 | tier | A–E（A 最高） |
 | basePrice | 原價（新台幣） |
@@ -67,9 +67,9 @@ npm run check:all    # 執行 validate 與全部檢查
 | ratingPercent | 好評百分比 |
 | reviewCount | 評價數 |
 | saleBehavior | rare / normal / frequent / event_only |
-| motif | 封面構圖，meta.motifs 的代號 |
+| motif | 封面畫面，格式為 `背景/構圖/物件+物件`，例如 `under/offset/helmet+chest` |
 | color1、color2、color3 | 封面三色 |
-| style | normal / janky（故意醜的封面） |
+| style | 封面畫風，meta.coverStyles 的代號（janky 為故意醜的封面） |
 | entryType | original / sequel / spinoff |
 | prevId | 前作 id，無前作留空 |
 
@@ -79,7 +79,7 @@ npm run check:all    # 執行 validate 與全部檢查
 
 | 區塊 | 用途 |
 | --- | --- |
-| tags、tiers、motifs | 標籤、級別、封面構圖的代號與中文名 |
+| tags、tiers、coverStyles | 標籤、級別、封面畫風的代號與中文名 |
 | saleBehaviors | 各打折習性的週特賣機率與節日參與率 |
 | discountCap、saleDepth | 折扣上限分布與特賣深度 |
 | prehistoryGuarantee | 指定級別在預歷史內的保證特賣 |
@@ -96,9 +96,9 @@ npm run check:all    # 執行 validate 與全部檢查
 ## 如何新增遊戲
 
 1. 在 `games.tsv` 加一列，20 欄依序填好，id 不可重複。
-2. tags 與 motif 使用 meta.json 已有的代號。
+2. tags 與 style 使用 meta.json 已有的代號；motif 的背景見 `src/cover/backdrops.ts`、構圖見 `src/cover/layouts.ts`、物件見 `src/cover/art/`。
 3. 續作或外傳設定 entryType，prevId 填前作 id。
-4. 執行 `npm run validate`，確認沒有 ERROR。
+4. 執行 `npm run validate`、`npm run check:cover`、`npm run check:copy`，確認沒有 ERROR 與 FAIL。
 
 ## 如何調整特賣手感
 
@@ -128,6 +128,7 @@ npm run check:all    # 執行 validate 與全部檢查
 | `npm run check:game` | 錢包、購買、退款、結算狀態 |
 | `npm run check:store` | 商城首頁、搜尋與篩選 |
 | `npm run check:cover` | SVG 封面差異與大小 |
+| `npm run check:copy` | 標語、介紹與名稱是否重複或套版 |
 | `npm run check:lists` | 購物車、遊戲庫、願望單 |
 | `npm run check:ui` | 禁用原生對話框 |
 | `npm run check:history` | 價格歷史與圖表計算 |

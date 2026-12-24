@@ -63,9 +63,6 @@ export function saturate(hex: string, k: number): string {
 export const lighten = (hex: string, t: number) => mix(hex, '#ffffff', t)
 export const darken = (hex: string, t: number) => mix(hex, '#000000', t)
 
-export const poly = (points: [number, number][]) =>
-  points.map(([x, y]) => `${n(x)},${n(y)}`).join(' ')
-
 // extra 是原樣附加的屬性字串，例如 'opacity=".5"'
 const attrs = (extra: string) => (extra ? ` ${extra}` : '')
 
@@ -74,9 +71,6 @@ export const rect = (x: number, y: number, w: number, h: number, fill: string, e
 
 export const circle = (x: number, y: number, r: number, fill: string, extra = '') =>
   `<circle cx="${n(x)}" cy="${n(y)}" r="${n(r)}" fill="${fill}"${attrs(extra)}/>`
-
-export const polygon = (points: [number, number][], fill: string, extra = '') =>
-  `<polygon points="${poly(points)}" fill="${fill}"${attrs(extra)}/>`
 
 export const path = (d: string, fill: string, extra = '') =>
   `<path d="${d}" fill="${fill}"${attrs(extra)}/>`
@@ -87,13 +81,17 @@ export const line = (d: string, color: string, width: number, extra = '') =>
 export const times = (count: number, fn: (i: number) => string) =>
   Array.from({ length: count }, (_, i) => fn(i)).join('')
 
-export function stars(rnd: () => number, count: number, color: string, maxY = 130): string {
-  return times(count, () => {
-    const x = rnd() * 320
-    const y = rnd() * maxY
-    const r = between(rnd, 0.4, 1.4)
-    return circle(x, y, r, color, `opacity="${n(between(rnd, 0.4, 1))}"`)
+export function luminance(hex: string): number {
+  const [r, g, b] = channels(hex).map((v) => {
+    const c = v / 255
+    return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4
   })
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b
+}
+
+export function contrast(a: string, b: string): number {
+  const [x, y] = [luminance(a) + 0.05, luminance(b) + 0.05]
+  return x > y ? x / y : y / x
 }
 
 export function gradient(id: string, a: string, b: string, vertical: boolean): string {
@@ -101,31 +99,3 @@ export function gradient(id: string, a: string, b: string, vertical: boolean): s
   return `<defs><linearGradient id="${id}" x1="0" y1="0" ${dir}><stop offset="0" stop-color="${a}"/><stop offset="1" stop-color="${b}"/></linearGradient></defs>`
 }
 
-export const sky = (id: string, top: string, bottom: string) =>
-  gradient(id, top, bottom, true) + rect(0, 0, 320, 180, `url(#${id})`)
-
-// 從 base 往下填滿的起伏稜線
-export function ridge(
-  rnd: () => number, base: number, amp: number, steps: number, fill: string,
-): string {
-  const points: [number, number][] = [[-10, 190]]
-  for (let i = 0; i <= steps; i++) {
-    const x = -10 + (340 * i) / steps
-    points.push([x, base - (i % 2 === 1 ? amp : amp * 0.3) + jitter(rnd, amp * 0.5)])
-  }
-  points.push([330, 190])
-  return polygon(points, fill)
-}
-
-export const ellipse = (cx: number, cy: number, rx: number, ry: number, fill: string, extra = '') =>
-  `<ellipse cx="${n(cx)}" cy="${n(cy)}" rx="${n(rx)}" ry="${n(ry)}" fill="${fill}"${attrs(extra)}/>`
-
-const sc2 = (x: number) => String(Math.round(x * 100) / 100)
-
-// 以 (x, y) 為原點、縮放 s 放置一段局部座標的圖形；flip 為 -1 時左右翻轉
-export const place = (x: number, y: number, s: number, inner: string, flip = 1, extra = '') =>
-  `<g transform="translate(${n(x)} ${n(y)}) scale(${sc2(s * flip)} ${sc2(s)})"${attrs(extra)}>${inner}</g>`
-
-// 平移、旋轉（度）、縮放後放置局部座標圖形
-export const xform = (x: number, y: number, s: number, rot: number, inner: string, extra = '') =>
-  `<g transform="translate(${n(x)} ${n(y)}) rotate(${n(rot)}) scale(${sc2(s)})"${attrs(extra)}>${inner}</g>`

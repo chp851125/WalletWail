@@ -1,4 +1,4 @@
-import type { DrawCtx } from './types.ts'
+import type { Palette } from './types.ts'
 import { darken, esc, jitter, lighten, n } from './util.ts'
 
 export type TitleStyle =
@@ -58,7 +58,7 @@ export function splitTitle(name: string): string[] {
   return [chars.slice(0, at).join('').trim(), chars.slice(at).join('').trim()]
 }
 
-export function drawTitle(name: string, style: TitleStyle, c: DrawCtx): string {
+export function drawTitle(name: string, style: TitleStyle, c: { fine: () => number; p: Palette }): string {
   const look = LOOKS[style]
   const lines = splitTitle(name)
   const size = lines.length === 1 ? 30 : 23

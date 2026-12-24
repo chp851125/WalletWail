@@ -1,56 +1,43 @@
 import { useGame } from '../app/GameContext.tsx'
-import { renderCoverSvg, variantCountOf } from '../cover/render.ts'
+import { renderCoverSvg } from '../cover/render.ts'
 import type { CoverSpec } from '../cover/types.ts'
-import type { CoverStyle, Tier } from '../data/types.ts'
+import type { CoverStyle } from '../data/types.ts'
 
-const TIERS: Tier[] = ['A', 'B', 'C', 'D', 'E']
-
-const PALETTES = [
-  { bg: '#17162d', mid: '#57436f', accent: '#d8b5ed' },
-  { bg: '#102b3f', mid: '#267b83', accent: '#e6b85c' },
-  { bg: '#263d32', mid: '#91a66b', accent: '#e8b85e' },
-  { bg: '#20242e', mid: '#7a4a63', accent: '#f0703a' },
+// 同樣四個場景套用每種畫風，方便比較
+const SCENES: [string, CoverSpec['palette']][] = [
+  ['city/solo/cat+lantern', { bg: '#17324d', mid: '#3f7f8c', accent: '#f2b134' }],
+  ['sea/offset/ship+whale', { bg: '#f4d9c6', mid: '#5c4b8a', accent: '#e4572e' }],
+  ['shelf/ring/teapot+letter+key', { bg: '#251436', mid: '#8a3a78', accent: '#ffcf5c' }],
+  ['hills/crop/robot+flower', { bg: '#cfe8dc', mid: '#2f6f5e', accent: '#ef6f6c' }],
 ]
 
-function sample(motif: string, index: number, tier: Tier, style: CoverStyle): CoverSpec {
-  const id = `demo-${motif}-${tier}-${style}`
-  return {
-    id,
-    name: `${motif} ${tier}`,
-    motif,
-    palette: PALETTES[index % PALETTES.length],
-    style,
-    tier,
-    tags: [],
-    // 同一列共用構圖，方便比較各 tier 的差異
-    seriesSeed: `demo-${motif}`,
-  }
-}
+const sample = (style: CoverStyle, index: number): CoverSpec => ({
+  id: `demo-${style}-${index}`,
+  name: `${style} ${index + 1}`,
+  motif: SCENES[index][0],
+  palette: SCENES[index][1],
+  style,
+  tier: 'B',
+  tags: [],
+})
 
 export function CoverSamples() {
   const { meta } = useGame()
   return (
     <>
-      {Object.entries(meta.motifs).map(([motif, zh], index) => (
-        <section key={motif}>
-          <h2>
-            {zh}（{motif}）<small className="cover-variants">{variantCountOf(motif)} 種 variant</small>
-          </h2>
-          {(['normal', 'janky'] as const).map((style) => (
-            <div key={style} className="cover-sample-row">
-              {TIERS.map((tier) => (
-                <figure key={tier}>
-                  <div
-                    className="cover"
-                    dangerouslySetInnerHTML={{
-                      __html: renderCoverSvg(sample(motif, index, tier, style), { showTitle: false }),
-                    }}
-                  />
-                  <figcaption>{tier} · {style}</figcaption>
-                </figure>
-              ))}
-            </div>
-          ))}
+      {(Object.keys(meta.coverStyles) as CoverStyle[]).map((style) => (
+        <section key={style}>
+          <h2>{meta.coverStyles[style]}（{style}）</h2>
+          <div className="cover-sample-row">
+            {SCENES.map(([motif], index) => (
+              <figure key={motif}>
+                <div
+                  className="cover"
+                  dangerouslySetInnerHTML={{ __html: renderCoverSvg(sample(style, index), { showTitle: false }) }}
+                />
+              </figure>
+            ))}
+          </div>
         </section>
       ))}
     </>
