@@ -33,7 +33,7 @@
 - 資料來源：public/data/games.tsv（Excel「Unicode 文字」匯出的 Tab 分隔檔，UTF-16 LE 或 UTF-8 皆可，20 欄）與 public/data/meta.json。執行時 fetch 讀取，不 import 進 bundle；改資料不需重新 build。
 - 欄位順序（Tab 分隔；載入時自動偵測 Tab 或逗號）：id,name,tagline,description,tags,tier,basePrice,playHours,developer,releaseDate,ratingPercent,reviewCount,saleBehavior,motif,color1,color2,color3,style,entryType,prevId
 - tags 以 | 分隔；不在 meta.tags 的 tag 載入時丟棄。releaseDate 接受 YYYY-MM-DD 或 YYYY/M/D，內部一律轉 ISO。
-- tier A–E（A 最高）；saleBehavior：rare / normal / frequent / event_only；style：normal / janky（janky = 故意醜的封面）；entryType：original / sequel / spinoff，prevId 指向前作，系列由 prevId 往回追溯。
+- tier A–E（A 最高）；saleBehavior：rare / normal / frequent / event_only；style：19 種封面畫風（meta.coverStyles，janky = 故意醜的封面）；motif：`背景/構圖/物件+物件`；description 的換行寫成 `\n`；entryType：original / sequel / spinoff，prevId 指向前作，系列由 prevId 往回追溯。
 - 評價等級由 ratingPercent + reviewCount 依 meta.ratingLevels 推算，資料沒有 rating 欄位。
 - 成人向（tags 含 adult）預設隱藏，設定中有開關，重整後回預設（關）。
 - 所有可調數值放 meta.json，不寫死在程式裡。
@@ -51,7 +51,7 @@
 - **結算**：天數到時跳出視窗（結算 / 再玩 +10 / +30 / +90 天）；任何時候可從選單手動結算；無上限模式不跳視窗。結算頁列出買過的遊戲與成就，不給稱號。
 - **RESET**：重置所有玩家狀態，回到模式選擇畫面，需二次確認。
 - **商城頁面**：首頁（特賣輪播、每日推薦 5 款用 tagline 呈現、新品上架（發售 30 天內）、熱門）、骨折列表（折扣 ≥50%，常駐，節日置頂，≥80% 排最前）、搜尋、標籤篩選、排序（價格 / 折扣 / 評價）、詳情頁（大張 SVG 封面 + 資訊 + 價格歷史 + 同系列）。
-- **封面 SVG**：依 motif 選構圖函式（19 種），種子 = 遊戲 id；tier 越高圖層越多；style 為 janky 時故意歪斜、撞色、字體亂擺。
+- **封面 SVG**：motif 決定畫什麼（背景 × 構圖 × 物件），style 決定怎麼畫（19 種畫風），種子 = 遊戲 id；style 為 janky 時故意歪斜、撞色。
 - **成就**（每條路線銅 / 銀 / 金，只在該局累計）：收藏家、口碑派、CP 值獵人（原價 ÷ playHours）、史低獵人、骨折收藏家、3A 信徒、小品伯樂、盤子（原價買入、買完隔天特賣、一次買貴；自嘲口吻）、後悔藥（退款次數、第 3 天才退款、退款後以更低價買回）、願望單耐心、節日採購、派對咖（party / meme）、雷作愛好者、預算大師；另有紳士俱樂部（adult 遊戲收集）與系列收藏家（買齊一個系列）。
 
 ## 介面決定
@@ -86,6 +86,7 @@
 - [x] Step 11a：骨折列表頁、到期視窗、頂欄選單
 - [x] Step 11b：結算頁（含同種子重玩）、完整規則頁
 - [x] Step 12：收尾（分頁載入、錯誤處理、無障礙、文件、CI）
+- [x] Step 13：300 款文案重寫、封面引擎重做（19 種畫風）
 
 ## 模組地圖
 商城邏輯函式的 ctx = { games, env, state }，今天 = state.today。日期一律是自 1970-01-01 起的天數整數（UTC）。
@@ -124,20 +125,22 @@
 - bone：`defaultBoneOptions`、`boneSections`、`expirySummary`。settle：`modeLabel`、`settleView`、`replayConfig`、`shareText`。
 
 ### pages/、components/、styles/
-- pages/：一頁一檔；SetupScreen（ModePicker、LengthPicker）、StorePage、BrowsePage（每頁 24 款，FilterPanel）、GameDetailPage（GameInfo、PurchaseArea）、BonePage（每區先顯示 24 款）、LibraryPage（LibraryFilters、LibraryTable）、WishlistPage、CartPage、StatsPage、SettlePage、RulesPage、SettingsPage、CoversPage（CoverSamples、CoverGallery、CoverCompare）、LoadScreen、NotFoundPage。
+- pages/：一頁一檔；SetupScreen（ModePicker、LengthPicker）、StorePage、BrowsePage（每頁 24 款，FilterPanel）、GameDetailPage（GameInfo、PurchaseArea）、BonePage（每區先顯示 24 款）、LibraryPage（LibraryFilters、LibraryTable）、WishlistPage、CartPage、StatsPage、SettlePage、RulesPage、SettingsPage、CoversPage（CoverSamples、CoverGallery）、LoadScreen、NotFoundPage。
 - components/：TopBar（含快捷鍵；`SimpleTopBar` 供開局與結算）、TopBarMenu、SkipLink、ErrorBoundary、ErrorBar、ExpiredBanner、ExpiredDialog、ModalShell（焦點、Esc、Tab 循環）、ConfirmDialog、NoticeToast、ResetButton、AdultToggle（開局與設定共用）。
 - components/：Cover（外框與系列徽章，繪圖由 lazy 的 CoverArt 載入）、Carousel（6 秒；滑鼠移入、焦點在內、減少動態時暫停）、GameCard、GameGrid、GameCell、Section、RatingBadge、PriceTag、PricePanel、OwnershipPanel、SeriesTab、StatusBadge。
 - components/ 子目錄：priceHistory/、stats/、achievements/、rules/、settle/。
 - styles/：theme.css（色彩變數）、app.css（版面、焦點框、跳到內容、減少動態），其餘依頁面分檔。
 
 ### cover/
-- types、util、tiers、title、janky、render（`renderCover`、`renderCoverSvg`）、spec（`toCoverSpec`）、config（`COVER_SHOW_TITLE`）、kit、props（`heartP`、`starP`、`sparkleP`、`glowDisc`、`crownP`）。
-- motifs/：一檔一構圖（零件另拆 cardParts、swordParts、castleParts）、fallback、index（`MOTIFS`、`V2_MOTIFS`）。
+- types、util、title、config（`COVER_SHOW_TITLE`）、spec（`toCoverSpec(game)`）、render（`parseMotif`、`buildScene`、`renderCoverSvg`、`clearCoverCache`）。
+- shapes（路徑產生與 `parseShapes`、`flatten`）、draw（上色與輸出）、raster（`rasterize`，像素與刺繡畫風用）。
+- art/：物件向量圖（creatures、food、things、places），index 匯出 `PROPS`、`propShapes`。backdrops：`BACKDROPS`。layouts：`LAYOUTS`、`layoutItems`。
+- styles/：畫風（print、light 兩檔），index 匯出 `STYLES`。
 
 ## 指令清單
 - `npm run dev` / `build` / `preview`。
 - `npm run check:all`：validate 加全部 check:*（scripts/check-all.ts 依 package.json 自動收集）。
-- 單項：`validate`、`check:engine`、`check:game`、`check:store`、`check:cover`、`check:lists`、`check:ui`、`check:history`、`check:stats`、`check:achievements`、`check:bone`、`check:settle`、`check:contrast`。
+- 單項：`validate`、`check:engine`、`check:game`、`check:store`、`check:cover`、`check:copy`、`check:lists`、`check:ui`、`check:history`、`check:stats`、`check:achievements`、`check:bone`、`check:settle`、`check:contrast`。
 - CI：.github/workflows/ci.yml（PR → main）；deploy.yml（push main 部署）。
 
 ## 實作規則
@@ -200,30 +203,31 @@
 - vendor chunk 只含 react、react-dom、scheduler；封面繪圖程式保持在 lazy chunk（初始 JS gzip 目標 ≤ 90 kB），開局畫面與商城首頁的相依不要靜態匯入 cover/render。
 
 ## 封面說明
-- 畫布固定 `0 0 320 180`；renderCoverSvg 回完整 svg，以 `id:showTitle` 快取（`clearCoverCache`）；`renderCover` 回 `{ svg, sig, variant }`。禁用圖片、外部字型、filter。
-- DrawCtx：`rnd`（遊戲自己的種子）、`fine`（雜點與擾動）、`r`、`ri`（含兩端）、`chance`、`choice`、`p`、`p2`（`{a,b,c}`＝accent ±35°、mid +60° 提亮）、`detail`、`variant`、`jank`、`uid`、`w`、`h`、`sig(name, value)`。
-- detail：E=0（純色底、無裝飾、只畫 2–3 形狀）到 A=4（金屬框、角飾、光暈、星點）；元素數量用 detail 限幅。
-- variant = floor(rand(seriesSeed, 'variant', salt) × 8)，同系列共用場景；salt 預設 `VARIANT_SALT`，`SALT_OVERRIDE` 目前只有 sword = 53；check:cover 的 variant 種類數失敗就換 salt。
-- render 最上層約 70% 加色罩（p2.a / p2.b / p.mid，透明度 0.06–0.18）。
-- 構圖寫法：8 個場景函式放陣列，`scenes[c.variant]` 派發；kit.ts 的 `common`、`celestial`、`clouds`、`farRidges`、`skyBg`；至少 6 個 sig 且 ≥3 個值多於 2 種。
-- 標題風格依 tags 優先序 gothic、wild、elegant、serif、mono、impact、block、round、sans；位於下方約三分之一，超過 10 全形字寬分兩行。showTitle 預設為 `COVER_SHOW_TITLE`（關）。
-- 大小上限：E 3、D 5、C 9、B 13、A 20 KB。系列徽章是 HTML：sequel 顯示羅馬數字、spinoff「外傳」。
-- 場景（variant 0–7）：cards＝扇形手牌 / 牌堆與籌碼 / 單張大牌飛出 / 撲克桌俯視 / 牌塔 / 散落飛牌 / 同花順一排 / 牌背特寫；sword＝石中劍 / 雙劍交叉加盾 / 單劍加旗幟 / 劍陣 / 劍與皇冠 / 巨劍斜劈 / 折劍紀念碑 / 劍刃倒影；planet＝氣態巨行星加環 / 岩石行星坑洞 / 雙行星 / 衛星軌道 / 地表看行星升起 / 殖民地圓頂 / 彗星 / 裂開的行星（條紋用 clipPath，id 帶遊戲前綴）；mountain＝日出群峰 / 夜空雪山 / 暴雪 / 孤山倒影 / 火山 / 營地帳篷 / 雲海 / 峽谷；cat＝貓臉 / 新月貓 / 屋頂望月 / 窗台 / 小貓群 / 毛線球 / 貓眼特寫 / 魚骨；food＝拉麵 / 漢堡 / 蛋糕 / 壽司 / 披薩 / 火鍋 / 冰淇淋 / 便當；party＝氣球束 / 派對帽 / 迪斯可球 / 彩帶紙屑 / 蛋糕蠟燭 / 煙火 / 舞台聚光燈 / 禮物堆；ghost＝單隻 / 幽靈群 / 鬼屋窗框 / 墓園月夜 / 提燈 / 南瓜 / 海上船長 / 圖書館；heart＝單心 / 雙心 / 心形氣球束 / 心形鎖與鑰匙 / 心電圖 / 愛心雨 / 花環 / 破碎與修補。其餘 castle、spaceship、forest、city、ocean、robot、dragon、car、farm、skull。
-- fallback 只給未知 motif（不含文字的抽象形狀）。
-- 隱藏路由 `#/covers`（任何階段、不在導覽）：樣本、全部遊戲、同構圖對照（不分頁，附 id、variant、tier）；遵守成人向開關。
-- check:cover 檢查全部 19 種：variant 種類數、sig 欄位數、兩兩 sig 不全同且 ≥90% 配對 ≥3 欄不同、去色與漸層 id 後字串互異；系列前後作 variant 同但字串不同。
+- 畫布固定 `0 0 320 180`；`renderCoverSvg` 回完整 svg，以 `id:showTitle` 快取。禁用圖片、外部字型、filter。
+- 流程：motif → `buildScene`（背景形狀 + 依構圖擺好的物件）→ `STYLES[style]` 輸出。形狀只帶 role（語意色），實際顏色由畫風決定。
+- 同一個物件任何畫風都要畫得出來；加物件時不寫死顏色、不依賴畫風。
+- 未知 motif 有備用畫面；validate 會報 ERROR。定義的 id 一律以 `cv-<遊戲 id>-` 開頭。
+- 系列前後作 style 必須相同、motif 不同。janky 只給 meme。
+- 標題繪製保留但預設關；系列徽章是 HTML：sequel 顯示羅馬數字、spinoff「外傳」。
+- 隱藏路由 `#/covers`（任何階段、不在導覽）：畫風樣本、全部遊戲（可依畫風、tier 篩選）；遵守成人向開關。
+- check:cover：全部組合可渲染、300 張縮成 32×18 色塊後同畫風平均色差 ≥10、單張 ≤90 KB、每種畫風 ≤30 款。
+
+## 文案說明
+- 每款先決定「這段文字是什麼」（估價單、更新紀錄、訃聞、評論、對話……）再寫，不用「你將扮演…」這類套版句。
+- tagline 是一句有立場的話，不是類型說明；meme 可以很短，A 級要讓人知道玩什麼。
+- check:copy 檢查標語重複、介紹開頭重複、共用長句、名稱共用詞與套版句。
 
 ## 維護指南
-- 新增遊戲：public/data/games.tsv 加一列 → `npm run validate`。
+- 新增遊戲：public/data/games.tsv 加一列 → `npm run validate`、`check:cover`、`check:copy`。
 - 調整參數：只改 public/data/meta.json（型別在 src/data/types.ts；特賣相關欄位見 README）→ `npm run check:all`。
 - 新增成就：meta.achievements.routes 加一條；若是新指標，改 src/data/types.ts 的 `AchievementMetric`、src/store/achievements.ts 的計算（常數放 meta.achievements.rules）、scripts/check-achievements.ts。
-- 新增封面構圖：src/cover/motifs/ 新增一檔、motifs/index.ts 註冊、meta.motifs 加中文名；視需要改 render.ts 的 `SALT_OVERRIDE`、本檔場景清單 → `npm run check:cover`。
+- 新增封面物件：src/cover/art/ 對應檔加一筆；新增畫風：src/cover/styles/ 加函式並註冊、src/data/types.ts 的 `CoverStyle`、meta.coverStyles → `npm run check:cover`。
 - 新增頁面：router.ts 的 PAGES、Shell.tsx 的 TITLES 與 PAGES、lazyPages.ts。
 - 改主題色：theme.css → `npm run check:contrast`。
 
 ## 已知資料問題
-- 2026-12-05 `npm run validate`：300 筆，0 ERROR，22 WARN；tier A 29 / B 38 / C 56 / D 70 / E 107；一般 202 / meme 55 / adult 43。
-- WARN 內容：未知 tag 彙總（多與 motif 同名：ocean、robot、food、cat、spaceship 等，載入時丟棄）、部分 description 長度不符、部分 tagline 無中文、3 筆欄位前後空白、300 筆日期非 ISO。
+- 2026-12-24 `npm run validate`：300 筆，0 ERROR，6 WARN；tier A 29 / B 38 / C 56 / D 70 / E 107；一般 202 / meme 55 / adult 43。
+- WARN 內容：5 筆 description 長度略超出建議、300 筆日期非 ISO（載入時會轉）。
 
 ## 未來擴充（目前不做）
 - 組合包 Bundle：會讓購買價、單款退款、史低判定變複雜。

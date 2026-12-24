@@ -1,8 +1,7 @@
 import type { Game } from '../data/types.ts'
-import { seriesRoot } from '../store/series.ts'
 import type { CoverSpec } from './types.ts'
 
-export const toCoverSpec = (game: Game, gamesById: Map<string, Game>): CoverSpec => ({
+export const toCoverSpec = (game: Game): CoverSpec => ({
   id: game.id,
   name: game.name,
   motif: game.motif,
@@ -10,5 +9,4 @@ export const toCoverSpec = (game: Game, gamesById: Map<string, Game>): CoverSpec
   style: game.style,
   tier: game.tier,
   tags: game.tags,
-  seriesSeed: seriesRoot(game.id, gamesById),
 })

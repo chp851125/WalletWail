@@ -1,6 +1,6 @@
 .cover-sample-row {
   display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 8px;
   margin-bottom: 8px;
 }
@@ -20,13 +20,6 @@
 .cover-grid figcaption {
   color: var(--text-muted);
   font-size: 0.8rem;
-}
-
-.cover-variants {
-  margin-left: 8px;
-  color: var(--text-muted);
-  font-size: 0.8rem;
-  font-weight: normal;
 }
 
 .cover-filters,

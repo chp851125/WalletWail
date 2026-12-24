@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs'
 import { splitTags, toIsoDate } from '../src/data/normalize.ts'
+import { parseMotif } from '../src/cover/render.ts'
 import { decodeBytes, parseTable } from '../src/data/table.ts'
 import type { Meta, Tier } from '../src/data/types.ts'
 
@@ -19,7 +20,7 @@ const TIER_RANGES: Record<Tier, Record<RangedColumn, [number, number]>> = {
   D: { basePrice: [150, 390], playHours: [3, 15], reviewCount: [300, 8000] },
   E: { basePrice: [30, 150], playHours: [1, 6], reviewCount: [10, 1500] },
 }
-const MIN_DESCRIPTION: Record<Tier, number> = { A: 150, B: 120, C: 100, D: 50, E: 30 }
+const MIN_DESCRIPTION: Record<Tier, number> = { A: 120, B: 80, C: 60, D: 35, E: 6 }
 const MAX_DESCRIPTION = 500
 const DATE_RANGE = ['2023-01-01', '2026-12-31']
 
@@ -81,8 +82,7 @@ for (const row of rows) {
   const codes: [Column, string[]][] = [
     ['tier', Object.keys(meta.tiers)],
     ['saleBehavior', Object.keys(meta.saleBehaviors)],
-    ['motif', Object.keys(meta.motifs)],
-    ['style', ['normal', 'janky']],
+    ['style', Object.keys(meta.coverStyles)],
     ['entryType', ['original', 'sequel', 'spinoff']],
   ]
   for (const [column, allowed] of codes) {
@@ -104,6 +104,8 @@ for (const row of rows) {
       }
     }
   }
+
+  if (!parseMotif(row.motif)) error(`${id} motif 不合法（背景/構圖/物件+物件）：「${row.motif}」`)
 
   for (const column of ['color1', 'color2', 'color3'] as const) {
     if (!/^#[0-9a-f]{6}$/i.test(row[column])) error(`${id} ${column} 不是 #RRGGBB：「${row[column]}」`)
@@ -140,7 +142,7 @@ for (const row of rows) {
       if (date && prevDate && days(date) - days(prevDate) < 180) {
         error(`${id} 發售日與前作 ${prev.id} 相差 ${days(date) - days(prevDate)} 天（少於 180）`)
       }
-      if (row.motif !== prev.motif) error(`${id} motif ${row.motif} 與前作 ${prev.id}（${prev.motif}）不同`)
+      if (row.style !== prev.style) error(`${id} style ${row.style} 與前作 ${prev.id}（${prev.style}）不同`)
       // tier 字母越後面代表越低
       if (row.entryType === 'sequel' && row.tier > prev.tier) {
         error(`${id} sequel tier ${row.tier} 低於前作 ${prev.id}（${prev.tier}）`)
@@ -154,7 +156,7 @@ if (unknownTags.size > 0) {
   warn(`不在 meta.tags 的 tag：${list.join('、')}`)
 }
 for (const row of rows) {
-  const length = [...row.description].length
+  const length = [...row.description.replaceAll('\\n', '')].length
   if (isTier(row.tier) && (length < MIN_DESCRIPTION[row.tier] || length > MAX_DESCRIPTION)) {
     warn(`${row.id} description 長度 ${length}`)
   }

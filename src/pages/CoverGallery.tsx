@@ -4,7 +4,7 @@ import { Cover } from '../components/Cover.tsx'
 import { isVisible } from '../store/visibility.ts'
 
 const PAGE_SIZE = 30
-const NO_FILTER = { motif: '', tier: '', style: '' }
+const NO_FILTER = { style: '', tier: '' }
 
 export function CoverGallery() {
   const { games, meta, state } = useGame()
@@ -13,22 +13,20 @@ export function CoverGallery() {
   const list = games.filter(
     (g) =>
       isVisible(g, state.settings.showAdult) &&
-      (!filter.motif || g.motif === filter.motif) &&
       (!filter.tier || g.tier === filter.tier) &&
       (!filter.style || g.style === filter.style),
   )
   const pages = Math.max(1, Math.ceil(list.length / PAGE_SIZE))
   const current = Math.min(page, pages - 1)
   const options: Record<keyof typeof NO_FILTER, [string, string][]> = {
-    motif: Object.entries(meta.motifs).map(([id, zh]) => [id, `${zh}（${id}）`]),
     tier: Object.keys(meta.tiers).map((t) => [t, t]),
-    style: [['normal', 'normal'], ['janky', 'janky']],
+    style: Object.entries(meta.coverStyles).map(([id, zh]) => [id, `${zh}（${id}）`]),
   }
 
   return (
     <>
       <div className="row cover-filters">
-        {(['motif', 'tier', 'style'] as const).map((key) => (
+        {(['style', 'tier'] as const).map((key) => (
           <label key={key}>
             {key}{' '}
             <select
@@ -49,7 +47,7 @@ export function CoverGallery() {
         {list.slice(current * PAGE_SIZE, (current + 1) * PAGE_SIZE).map((g) => (
           <figure key={g.id}>
             <Cover game={g} size="card" />
-            <figcaption>{g.id} · {g.name} · {g.motif}</figcaption>
+            <figcaption>{g.id} · {g.name} · {meta.coverStyles[g.style]}</figcaption>
           </figure>
         ))}
       </div>

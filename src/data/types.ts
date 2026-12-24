@@ -1,6 +1,8 @@
 export type Tier = 'A' | 'B' | 'C' | 'D' | 'E'
 export type SaleBehavior = 'rare' | 'normal' | 'frequent' | 'event_only'
-export type CoverStyle = 'normal' | 'janky'
+export type CoverStyle =
+  | 'flat' | 'ink' | 'line' | 'cut' | 'riso' | 'pixel' | 'stitch' | 'glass' | 'wood' | 'neon'
+  | 'crayon' | 'noir' | 'deco' | 'gloss' | 'sticker' | 'ukiyo' | 'swiss' | 'vapor' | 'janky'
 export type EntryType = 'original' | 'sequel' | 'spinoff'
 
 export interface Game {
@@ -89,7 +91,7 @@ export interface Meta {
   version: number
   tags: Record<string, string>
   tiers: Record<Tier, string>
-  motifs: Record<string, string>
+  coverStyles: Record<CoverStyle, string>
   saleBehaviors: Record<SaleBehavior, SaleBehaviorConfig>
   discountCap: {
     buckets: Range[]

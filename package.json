@@ -12,6 +12,7 @@
     "check:game": "tsx scripts/check-game.ts",
     "check:store": "tsx scripts/check-store.ts",
     "check:cover": "tsx scripts/check-cover.ts",
+    "check:copy": "tsx scripts/check-copy.ts",
     "check:lists": "tsx scripts/check-lists.ts",
     "check:ui": "tsx scripts/check-ui.ts",
     "check:history": "tsx scripts/check-history.ts",

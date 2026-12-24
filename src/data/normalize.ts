@@ -27,7 +27,7 @@ export function toGame(row: string[], meta: Meta): Game {
     id,
     name,
     tagline,
-    description,
+    description: description.replaceAll('\\n', '\n'), // 資料檔以字面 \n 表示換行
     tags: splitTags(tags).filter((t) => Object.hasOwn(meta.tags, t)),
     tier: tier as Tier,
     basePrice: Number(basePrice),
